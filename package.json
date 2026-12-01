@@ -1,0 +1,59 @@
+{
+  "name": "solarwise",
+  "version": "1.0.0-rc.12",
+  "private": true,
+  "workspaces": [
+    "apps/api",
+    "apps/web"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces",
+    "dev:api": "npm run dev -w @solarwise/api",
+    "dev:web": "npm run dev -w @solarwise/web",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "schema:validate": "prisma validate --schema database/schema.prisma",
+    "test:integration": "node tests/integration.mjs",
+    "verify:phase1": "node scripts/verify-phase1.mjs",
+    "verify:phase2": "node scripts/verify-phase1.mjs --phase2",
+    "test:phase2": "node tests/phase2.integration.mjs",
+    "test:phase3": "node tests/phase3.integration.mjs",
+    "verify:phase3": "node scripts/verify-phase1.mjs --phase2 --phase3",
+    "test:designer": "node tests/designer.integration.mjs",
+    "verify:designer": "node scripts/verify-phase1.mjs --phase2 --phase3 --designer",
+    "test:inventory": "node tests/inventory.integration.mjs",
+    "verify:inventory": "node scripts/verify-phase1.mjs --phase2 --phase3 --designer --inventory",
+    "test:library": "node tests/library.integration.mjs",
+    "verify:library": "node scripts/verify-phase1.mjs --phase2 --phase3 --designer --inventory --library",
+    "test:commissioning": "node tests/commissioning.integration.mjs",
+    "verify:commissioning": "node scripts/verify-phase1.mjs --phase2 --phase3 --designer --inventory --library --commissioning",
+    "test:dashboard": "node tests/dashboard.integration.mjs",
+    "verify:dashboard": "node scripts/verify-phase1.mjs --phase2 --phase3 --designer --inventory --library --commissioning --dashboard",
+    "backup": "node scripts/backup.mjs",
+    "test:workspace": "node tests/workspace.integration.mjs",
+    "verify:workspace": "node scripts/verify-phase1.mjs --phase2 --phase3 --designer --inventory --library --commissioning --dashboard --workspace",
+    "reminders:once": "npm run reminders -w @solarwise/api",
+    "verify:release": "node scripts/verify-phase1.mjs --phase2 --phase3 --designer --inventory --library --commissioning --dashboard --workspace",
+    "test:browser:live": "node tests/browser.integration.mjs",
+    "verify:release:browser": "node scripts/verify-phase1.mjs --phase2 --phase3 --designer --inventory --library --commissioning --dashboard --workspace --browser",
+    "verify:release:isolated": "node scripts/verify-isolated.mjs",
+    "test:rc5": "node tests/rc5.integration.mjs",
+    "test:rc6": "node tests/rc6.integration.mjs",
+    "test:rc7": "node tests/rc7.integration.mjs",
+    "test:rc8": "node tests/rc8.integration.mjs",
+    "audit:database": "node scripts/database-audit.mjs",
+    "backup:verify": "node scripts/verify-backup.mjs",
+    "verify:final": "node scripts/verify-final.mjs",
+    "verify:migrations": "node scripts/verify-migrations.mjs",
+    "verify:source": "node scripts/verify-source.mjs",
+    "start:homedroid": "node scripts/start-homedroid.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "dotenv": "16.4.7",
+    "pg": "8.13.3",
+    "playwright": "1.65.1",
+    "prisma": "6.5.0"
+  }
+}

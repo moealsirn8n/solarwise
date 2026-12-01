@@ -1,0 +1,21 @@
+# UI-16 — Single-line diagram designer (core)
+
+## Usage
+1. Open a project, then Visual Designer. Select the saved solar drawing you intend to document (normally the current project design). Save any unsaved solar changes first.
+2. Open **Single-line designer**, then **Generate from selected saved design**. The server reads the stored layout and the drawing's equipment specification snapshots, not the latest catalog revision. Every directly assigned string is connected to its recorded MPPT/PV input. Combined strings connect to the appropriate combiner input and one output goes to the saved inverter input. Unconnected strings stay unconnected; no AC connection or electrical rating is invented.
+3. Move symbols by dragging them or editing X/Y. Choose a protection device, isolator, fuse, SPD, meter, distribution board, grid, earthing symbol or note from the electrical component selector. Add manual connections from an inverter or a manual component to a manual component. Select any connection to annotate its cable type/size/reference or add/edit route bends and reset to automatic routing.
+4. Enter title, company, drawing number, preparer and reviewed notes. Generated DC source components, their technical data and endpoints cannot be changed here: change and save the solar drawing, then regenerate. Manual protection ratings/connection choices are not validated against standards, and adding them does not update the material requirements or engineering approval.
+5. Save a new SLD revision. All revisions are independent snapshots; the original solar drawing, status, installation records, materials and its approvals are unchanged. The newest 100 saved SLD revisions are available in the selector. History is append-only. A solar draft that is referenced by a saved SLD cannot be permanently deleted.
+6. Open older SLD revisions from the list. If the source version changed, was archived or is not the selected drawing, the stored diagram remains viewable/exportable; regenerate from the appropriate saved drawing. New generation does not replace saved manual edits. Manual edits need to be reapplied to the new diagram. Even a source metadata change can require regeneration (conservative row-version check).
+7. Export SVG or Print / Save PDF using the browser's print dialog. The SVG includes a title block, source drawing/version, a source findings count, complete component/connection schedules and manual notes. For a very large design, use SVG for readable zooming; the browser print layout is fit-to-page rather than a dedicated multi-sheet engineering export.
+
+## Verification on the installed application
+- Generate from Falcon City or another existing published drawing and confirm string counts and physical MPPT/PV assignments exactly match the source.
+- On a saved draft with a DC combiner, confirm each input has a separate string and the box has a single output. Verify unassigned strings are visible and have no connection.
+- Drag an inverter, add a manual protection symbol, connect it, enter verified notes and a cable label, save a revision, then reopen it. Verify positioning, labels and connections persist after refresh.
+- Generate another revision without overwriting previous ones. Change the source draft; confirm the old SLD remains exportable and cannot be edited against the changed source. Verify switching the source drawing also triggers the stale/selected-source protection.
+- Test role-restricted reads and writes, project membership and company isolation; verify the saved SLD prevents deleting a referenced draft without altering the solar design.
+- Export and open SVG; print to PDF using the browser. Inspect all notes and schedules and ensure the source version is accurate.
+
+## Limits
+This is a conceptual SLD editor, not a certified engineering calculation engine. It does not size protective equipment, validate manual AC connections, calculate fault currents/earthing, automatically add protection equipment, determine code compliance or auto-transfer manually edited diagrams to new source revisions. It does not include IEC-standard symbol library certification, automatic multi-sheet PDF pagination, or approval workflow for SLDs. Existing design validation remains separate and unchanged.

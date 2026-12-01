@@ -1,0 +1,74 @@
+// Run only against a disposable development database and live local API.
+import assert from 'node:assert/strict';import {randomUUID,randomBytes,createHash} from 'node:crypto';import pg from 'pg';import dotenv from 'dotenv';
+dotenv.config();if(process.env.SOLARWISE_TEST_DISPOSABLE!=='1')throw new Error('Set SOLARWISE_TEST_DISPOSABLE=1 only for an isolated disposable local database.');for(const k of ['DATABASE_URL','AUTH_DATABASE_URL']){const u=new URL(process.env[k]??'');if(!['localhost','127.0.0.1'].includes(u.hostname)||u.pathname!=='/solarwise')throw new Error('Local solarwise test database required: '+k);}const base='http://127.0.0.1:3000/api/v1';const origin=process.env.APP_ORIGIN;const suffix=randomUUID().slice(0,8);const actors={};
+async function call(actor,path,method='GET',body,options={}){const a=actors[actor]??={};const headers={Origin:origin,...(a.cookie?{Cookie:a.cookie}:{}),...(method!=='GET'?{'Content-Type':'application/json','X-CSRF-Token':a.csrf??'','Idempotency-Key':randomUUID()}:{}),...options};const r=await fetch(base+path,{method,headers,body:body?JSON.stringify(body):undefined});const cookie=r.headers.get('set-cookie');if(cookie)a.cookie=cookie.split(';')[0];const content=r.status===204?null:await r.json();if(content?.data?.csrfToken)a.csrf=content.data.csrfToken;return {status:r.status,data:content?.data,error:content?.error,page:content?.page};}
+const reg=n=>({email:`${n}-${suffix}@example.test`,password:'SolarWise-long-password-1',displayName:n,companyName:'Test '+n,slug:`test-${n.toLowerCase()}-${suffix}`,timezone:'Asia/Dubai',currency:'AED'});
+let a=await call('a','/auth/register','POST',reg('A'));assert.equal(a.status,201,JSON.stringify(a.error));let b=await call('b','/auth/register','POST',reg('B'));assert.equal(b.status,201,JSON.stringify(b.error));const ca=a.data.activeCompanyId,cb=b.data.activeCompanyId;assert.notEqual(ca,cb);assert.equal((await call('a','/company')).data.id,ca);assert.equal((await call('b','/company')).data.id,cb);
+const ar=await call('a','/company/roles');const br=await call('b','/company/roles');assert.equal(ar.status,200);assert.equal(br.status,200);assert.equal((await call('a','/company/roles/'+br.data[0].id)).status,404);assert.equal((await call('a','/auth/select-company','POST',{companyId:cb})).status,403);
+const ok=(r,status=200)=>{assert.equal(r.status,status,JSON.stringify(r.error));return r.data;};
+const tag=r=>({'If-Match':`"${r.rowVersion}"`});
+const c1=ok(await call('a','/clients','POST',{name:'Client A'}),201),c2=ok(await call('b','/clients','POST',{name:'Client B'}),201);
+assert.equal((await call('a','/clients/'+c2.id)).status,404);
+const body={clientId:c1.id,name:'Solar installation',reference:'P-'+suffix,application:'COMMERCIAL',systemType:'ON_GRID',site:{name:'Roof',address:'Test site'}};
+assert.equal((await call('a','/projects','POST',{...body,clientId:c2.id})).status,404);
+const p=ok(await call('a','/projects','POST',body),201);assert.equal((await call('b','/projects/'+p.id)).status,404);assert.equal(ok(await call('b','/projects')).length,0);
+const path='/projects/'+p.id, designs=path+'/designs', inspections=path+'/inspections';
+const panelBody={manufacturer:'Test',model:'P550',category:'PV_MODULE',ratedPowerW:550,vocV:49,iscA:14,vmpV:41,impA:13,vocTempCoeffPct:-0.3,vmpTempCoeffPct:-0.3};
+const invBody={manufacturer:'Test',model:'I10',category:'INVERTER',ratedPowerKw:10,maxDcVoltageV:1000,mpptCount:2,pvInputsPerMppt:[2,2],mpptMaxInputCurrentA:[28,28],mpptMaxShortCircuitCurrentA:[30,30],mpptMinVoltageV:75,mpptMaxVoltageV:950,inverterType:'STRING'};
+const panel=ok(await call('a','/equipment-catalog','POST',panelBody),201),inv=ok(await call('a','/equipment-catalog','POST',invBody),201),other=ok(await call('b','/equipment-catalog','POST',panelBody),201);
+assert.equal(ok(await call('b','/equipment-catalog')).length,1);
+const designBody={equipment:[{equipmentId:panel.id,label:'PV1',quantity:40},{equipmentId:inv.id,label:'I1',quantity:1},{equipmentId:inv.id,label:'I2',quantity:1}],strings:[{inverterLabel:'I1',moduleLabel:'PV1',mpptNo:1,stringNo:1,moduleCount:20},{inverterLabel:'I2',moduleLabel:'PV1',mpptNo:1,stringNo:1,moduleCount:20}]};
+assert.equal((await call('a',designs,'POST',{...designBody,equipment:[{equipmentId:other.id,label:'PV1',quantity:40}]})).status,404);
+assert.equal((await call('a',designs,'POST',{...designBody,strings:[{...designBody.strings[0],mpptNo:3}]})).status,400);
+let d=ok(await call('a',designs,'POST',designBody),201);assert.equal(d.summary.dcCapacityKwp,22);assert.equal(d.summary.acCapacityKw,20);assert.equal(d.summary.panelCount,40);assert.equal(d.summary.stringCount,2);
+assert.equal((await call('b',designs+'/'+d.revision.id)).status,404);const oldVersion=d.revision.rowVersion;
+d=ok(await call('a',designs+'/'+d.revision.id,'PATCH',{...designBody,notes:'Updated draft'},tag(d.revision)));assert.ok(d.revision.rowVersion>oldVersion);
+assert.equal((await call('a',designs+'/'+d.revision.id,'PATCH',designBody,{'If-Match':`"${oldVersion}"`})).status,412);
+let r=ok(await call('a',designs+'/'+d.revision.id+'/submit','POST',{},tag(d.revision)),201);assert.equal((await call('a',designs+'/'+r.id+'/approve','POST',{},tag(r))).status,409);r=ok(await call('a',designs+'/'+r.id+'/approve','POST',{assessment:{method:'calculated',coldC:20,hotC:30,source:'Synthetic site worksheet and module datasheet, fixture revision 1'}},tag(r)),201);assert.equal(r.gridConnection.approvalAssessment.version,'RC12');assert.equal(r.status,'APPROVED');assert.equal((await call('a',designs+'/'+r.id,'PATCH',designBody,tag(r))).status,409);
+const newPanel=ok(await call('a','/equipment-catalog','POST',{...panelBody,ratedPowerW:560}),201);assert.equal(newPanel.revisionNo,2);assert.equal(ok(await call('a',designs+'/current')).summary.dcCapacityKwp,22);
+const next=ok(await call('a',designs,'POST',{...designBody,notes:'Future revision'}),201);assert.equal(ok(await call('a',designs+'/current')).revision.id,r.id);let nr=ok(await call('a',designs+'/'+next.revision.id+'/submit','POST',{},tag(next.revision)),201);nr=ok(await call('a',designs+'/'+nr.id+'/approve','POST',{assessment:{method:'calculated',coldC:20,hotC:30,source:'Synthetic site worksheet and module datasheet, fixture revision 1'}},tag(nr)),201);assert.equal(ok(await call('a',designs+'/'+r.id)).revision.status,'SUPERSEDED');
+// A blocked approval must not supersede the approved revision or modify its evidence.
+const savedApproval=ok(await call('a',designs+'/'+nr.id)).revision;
+const tight=ok(await call('a','/equipment-catalog','POST',{...invBody,model:'Two-input current regression',mpptMaxInputCurrentA:[25,28],mpptMaxShortCircuitCurrentA:[27,30]}),201);
+const crowded=ok(await call('a',designs,'POST',{equipment:[{equipmentId:panel.id,label:'PV',quantity:40},{equipmentId:tight.id,label:'INV',quantity:1}],strings:[1,2].map(stringNo=>({inverterLabel:'INV',moduleLabel:'PV',mpptNo:1,stringNo,moduleCount:20}))}),201);
+const submitted=ok(await call('a',designs+'/'+crowded.revision.id+'/submit','POST',{},tag(crowded.revision)),201);
+const pendingSnapshot=ok(await call('a',designs+'/'+submitted.id)).revision;
+const blocked=await call('a',designs+'/'+submitted.id+'/approve','POST',{assessment:{method:'calculated',coldC:20,hotC:30,source:'Current regression worksheet'}},tag(submitted));
+assert.equal(blocked.status,409);assert.match(blocked.error.message,/combined IMP/);assert.match(blocked.error.message,/combined ISC/);
+assert.deepEqual(ok(await call('a',designs+'/'+nr.id)).revision,savedApproval);
+assert.deepEqual(ok(await call('a',designs+'/'+submitted.id)).revision,pendingSnapshot);
+const sites=ok(await call('a',path+'/sites'));const survey={siteId:sites[0].id,inspectionType:'ROOF',details:{roofType:'Flat',condition:'Recorded',accessSafety:'Reviewed',lengthM:20,widthM:15}};
+let i=ok(await call('a',inspections,'POST',survey),201);assert.equal((await call('b',inspections+'/'+i.inspection.id)).status,404);let ir=ok(await call('a',inspections+'/'+i.inspection.id+'/submit','POST',{},tag(i.inspection)),201);ir=ok(await call('a',inspections+'/'+ir.id+'/return','POST',{reason:'Add notes'},tag(ir)),201);i=ok(await call('a',inspections+'/'+ir.id,'PATCH',{...survey,notes:'Notes added'},tag(ir)));ir=ok(await call('a',inspections+'/'+ir.id+'/submit','POST',{},tag(i.inspection)),201);ir=ok(await call('a',inspections+'/'+ir.id+'/verify','POST',{},tag(ir)),201);assert.equal(ir.status,'VERIFIED');assert.equal((await call('a',inspections+'/'+ir.id,'PATCH',survey,tag(ir))).status,409);
+const graph=ok(await call('a',path+'/workflow'));const req=ok(await call('a',path+'/requirements','POST',{stageId:graph.stages[1].id,title:'Confirm roof access'}),201);assert.equal(req.status,'NOT_STARTED');assert.equal(ok(await call('a',path+'/progress')).verifiedTasks.percent,0);
+const electrical={siteId:sites[0].id,inspectionType:'ELECTRICAL',details:{mdb:'MDB-A',breakerRatingA:100,breakerPoles:3,earthing:'Recorded'}};
+let el=ok(await call('a',inspections,'POST',electrical),201);let elr=ok(await call('a',inspections+'/'+el.inspection.id+'/submit','POST',{},tag(el.inspection)),201);elr=ok(await call('a',inspections+'/'+elr.id+'/verify','POST',{},tag(elr)),201);assert.equal(elr.status,'VERIFIED');
+const roof2=ok(await call('a',inspections,'POST',{...survey,notes:'Next inspection'}),201);let rr=ok(await call('a',inspections+'/'+roof2.inspection.id+'/submit','POST',{},tag(roof2.inspection)),201);rr=ok(await call('a',inspections+'/'+rr.id+'/verify','POST',{},tag(rr)),201);assert.equal(ok(await call('a',inspections+'/'+ir.id)).inspection.status,'SUPERSEDED');
+// An independently reviewed project document is the alternative thermal basis.
+const role=ar.data.find(role=>role.name==='Project Manager');
+const owner=a.data.memberships.find(m=>m.companyId===ca).id;
+const token=randomBytes(32).toString('hex'),email='thermal-'+suffix+'@example.test';
+const pool=new pg.Pool({connectionString:process.env.DATABASE_URL,max:1});
+const conn=await pool.connect();
+try {
+  await conn.query('BEGIN');
+  await conn.query("SELECT set_config('app.company_id',$1,true)",[ca]);
+  await conn.query("INSERT INTO solarwise.membership_invites(company_id,role_id,email_normalized,token_hash,expires_at,invited_by) VALUES($1,$2,$3,$4,now()+interval '1 hour',$5)",[ca,role.id,email,createHash('sha256').update(token).digest('hex'),owner]);
+  await conn.query('COMMIT');
+} finally {conn.release();await pool.end();}
+const reviewer=ok(await call('reviewer','/auth/accept-invite','POST',{token,displayName:'Thermal reviewer',password:'Thermal-reviewer-password'}));
+ok(await call('reviewer','/auth/login','POST',{email,password:'Thermal-reviewer-password'}));
+ok(await call('a',path+'/members','POST',{memberId:reviewer.memberId,projectRole:'ENGINEER'}),201);
+const report=ok(await call('a',path+'/library/documents','POST',{title:'Reviewed thermal worksheet',category:'DRAWING',file:{name:'worksheet.pdf',mime:'application/pdf',base64:Buffer.from('%PDF-1.4\\nSynthetic calculation\\n%%EOF').toString('base64')}}),201);
+const v=report.versions[0], docPath=path+'/library/documents/'+report.document.id+'/versions/'+v.id;
+const external=ok(await call('a',designs,'POST',designBody),201);
+const ext=ok(await call('a',designs+'/'+external.revision.id+'/submit','POST',{},tag(external.revision)),201);
+const proof={assessment:{method:'document',documentVersionId:v.id,source:'Signed worksheet page 1 for revision '+ext.versionNo}};
+const sign=(revision)=>call('a',designs+'/'+revision.id+'/approve','POST',proof,tag(revision));
+assert.equal((await sign(ext)).status,404);
+ok(await call('a',docPath+'/submit','POST',{}),201);
+ok(await call('reviewer',docPath+'/approve','POST',{}),201);
+assert.equal((await sign(submitted)).status,409);
+const approvedExternal=ok(await sign(ext),201);
+assert.equal(approvedExternal.gridConnection.approvalAssessment.document.id,v.id);
+assert.equal(approvedExternal.gridConnection.approvalAssessment.document.approvedBy,reviewer.memberId);
+console.log('Phase 3 live engineering checks passed including RC12 current, thermal evidence and historical revision checks');

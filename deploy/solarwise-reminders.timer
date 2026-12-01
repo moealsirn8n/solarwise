@@ -1,0 +1,8 @@
+[Unit]
+Description=Run SolarWise reminder checks every 15 minutes
+[Timer]
+OnCalendar=*:0/15
+Persistent=true
+Unit=solarwise-reminders.service
+[Install]
+WantedBy=timers.target

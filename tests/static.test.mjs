@@ -1,0 +1,12 @@
+import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import {createHash} from 'node:crypto';
+const read=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');
+test('approved baseline is preserved exactly',()=>assert.equal(read('database/migrations/001_baseline.sql'),read('solarwise_design/schema.postgresql.sql')));
+test('canonical schema has 88 business tables',()=>assert.equal((read('database/migrations/001_baseline.sql').match(/^CREATE TABLE /gm)||[]).length,88));
+test('tenant-owned tables have forced RLS in original baseline',()=>{const s=read('database/migrations/001_baseline.sql');let n=0;for(const m of s.matchAll(/CREATE TABLE (\w+) \(([\s\S]*?)\n\);/g)){if(m[1]==='companies'||m[2].includes('company_id uuid NOT NULL')){assert.ok(s.includes('ALTER TABLE '+m[1]+' FORCE ROW LEVEL SECURITY;'),m[1]);n++;}}assert.ok(n>=80);});
+test('all original permissions seeded',()=>{const a=read('solarwise_api/PERMISSIONS.csv').trim().split(/\r?\n/).slice(1).map(s=>s.split(',')[0]);const b=[...read('database/migrations/003_permissions.sql').matchAll(/VALUES \('([^']+)'/g)].map(x=>x[1]).filter(v=>v!=='003_permissions');assert.deepEqual(a.sort(),b.sort());});
+test('runtime role has no direct global account/session grants or bypass',()=>{const s=read('database/scripts/grants.sql');assert.match(s,/CREATE ROLE sw_runtime .*NOBYPASSRLS/);for(const l of s.split('\n').filter(l=>l.startsWith('GRANT')&&l.includes('TO sw_runtime')))assert.doesNotMatch(l,/solarwise\.(users|auth_sessions|auth_rate_limits)\b/);});
+test('sessions use hashed opaque tokens and tenant context is transaction local',()=>{assert.match(read('apps/api/src/auth.ts'),/hash\(raw\)/);assert.match(read('apps/api/src/company.ts'),/set_config\('app.company_id',\$1,true\)/);assert.match(read('apps/api/src/db.ts'),/ROLLBACK/);});
+test('web compiler includes iterable form data',()=>assert.ok(JSON.parse(read('apps/web/tsconfig.json')).compilerOptions.lib.includes('DOM.Iterable')));
+test('idempotency identity includes HTTP method and path',()=>assert.match(read('apps/api/src/company.ts'),/const op=req.method\+' '\+req.path/));
+test('integration tests require explicit disposable opt-in',()=>assert.match(read('tests/integration.mjs'),/SOLARWISE_TEST_DISPOSABLE!=='1'/));
+test('readiness verifies actual database relations',()=>{const s=read('apps/api/src/main.ts');assert.match(s,/FROM companies LIMIT 0/);assert.match(s,/FROM auth_sessions LIMIT 0/);});

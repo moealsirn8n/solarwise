@@ -1,0 +1,22 @@
+// Disposable local UI smoke test. Run via verify:release:browser, which owns the API and Vite preview.
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {mkdir} from 'node:fs/promises';
+import dotenv from 'dotenv';
+import {chromium} from 'playwright';
+import {assertDisposable} from '../scripts/test-environment.mjs';
+dotenv.config();assertDisposable(process.env);
+const base='http://localhost:5173',suffix=randomUUID().slice(0,8),project='Browser solar '+suffix,client='Browser client '+suffix,requirement='Urgent cable requirement '+suffix;
+const browser=await chromium.launch({headless:true});const context=await browser.newContext({viewport:{width:1280,height:800}});const page=await context.newPage();page.setDefaultTimeout(15000);const exceptions=[];page.on('pageerror',e=>exceptions.push(e.message));
+const btn=(name)=>page.getByRole('button',{name,exact:true});const sidebar=name=>page.locator('aside').getByRole('button',{name,exact:true});const waitText=async(t)=>page.getByText(t,{exact:true}).first().waitFor({state:'visible'});
+try{
+ await page.goto(base);await btn('Create a company').click();
+ await page.getByLabel('Email',{exact:true}).fill(`browser-${suffix}@example.test`);await page.getByLabel('Your name',{exact:true}).fill('Browser supervisor');await page.getByLabel('Company name',{exact:true}).fill('Browser test '+suffix);await page.getByLabel('Company slug',{exact:true}).fill('browser-'+suffix);await page.getByLabel('Password',{exact:true}).fill('Sw!123');
+ await btn('Show password').click();assert.equal(await page.locator('input[name=password]').getAttribute('type'),'text');await btn('Hide password').click();await btn('Create workspace').click();await waitText('Company project dashboard');
+ await sidebar('Projects').click();await btn('+ New project').click();await page.getByLabel('Project name').fill(project);await page.getByLabel('Client name',{exact:true}).fill(client);await page.getByLabel('Contact person',{exact:true}).fill('Site contact');await page.locator('select[name="application"]').selectOption('COMMERCIAL');await page.locator('select[name="systemType"]').selectOption('ON_GRID');await page.getByLabel('Site name').fill('Test roof');await page.getByLabel('Site address').fill('Test site address');await page.getByLabel('Area',{exact:true}).fill('Test area');await btn('Create project').click();await waitText(project);
+ await btn('Workflow').click();await waitText('Add to-do / technical requirement');const stage=page.locator('select[name="stageId"]');await stage.selectOption({label:'Project Registration'});await page.locator('input[name="title"]').fill(requirement);await page.locator('select[name="priority"]').selectOption('URGENT');await btn('Add requirement').click();await waitText(requirement);
+ await btn('Daily Activities').click();await waitText('Daily activities');for(const mode of ['Weekly','Calendar','Photo cards','Table','Chronological']){const toggle=page.getByRole('group',{name:'Timeline view'}).getByRole('button',{name:mode,exact:true});await toggle.click();assert.equal(await toggle.getAttribute('aria-pressed'),'true');}
+ await sidebar('Dashboard').click();await btn('View all requirements').click();await waitText('All project requirements');await waitText(requirement); // Urgent requirement is at the top of the queue.
+ await page.setViewportSize({width:390,height:844});await page.waitForTimeout(200);const widths=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,client:document.documentElement.clientWidth}));assert.ok(widths.scroll<=widths.client+2,`Mobile page overflow: ${JSON.stringify(widths)}`);
+ await btn('Sign out').click();await waitText('Sign in');assert.deepEqual(exceptions,[]);console.log('Browser smoke passed: register, client, project, priority, timeline views, dashboard, mobile width, sign out.');
+}catch(e){await mkdir('test-results',{recursive:true});await page.screenshot({path:'test-results/browser-failure.png',fullPage:true}).catch(()=>{});throw e;}finally{await browser.close();}

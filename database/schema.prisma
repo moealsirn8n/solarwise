@@ -1,0 +1,2506 @@
+// SolarWise v1.0 – draft Prisma mirror of schema.postgresql.sql.
+// Intended for Prisma 6-style configuration; validate against the pinned installed version.
+// PostgreSQL SQL is canonical for CHECKs, RLS, triggers and partial indexes.
+// Do not use db push against production. Baseline migration must preserve raw SQL invariants.
+generator client {
+  provider = "prisma-client-js"
+  previewFeatures = ["multiSchema"]
+}
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  schemas  = ["solarwise"]
+}
+
+model Companies {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name String
+  slug String
+  timezone String @default("UTC")
+  currency String
+  status String @default("ACTIVE")
+  settings Json @default("{}")
+  row_version Int @default(1)
+  updated_at DateTime @default(now()) @db.Timestamptz(6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  back_roles_1 Roles[] @relation("R_roles_1")
+  back_role_permissions_1 RolePermissions[] @relation("R_role_permissions_1")
+  back_company_members_1 CompanyMembers[] @relation("R_company_members_1")
+  back_membership_invites_1 MembershipInvites[] @relation("R_membership_invites_1")
+  back_clients_1 Clients[] @relation("R_clients_1")
+  back_client_contacts_1 ClientContacts[] @relation("R_client_contacts_1")
+  back_projects_1 Projects[] @relation("R_projects_1")
+  back_project_sites_1 ProjectSites[] @relation("R_project_sites_1")
+  back_project_members_1 ProjectMembers[] @relation("R_project_members_1")
+  back_project_status_history_1 ProjectStatusHistory[] @relation("R_project_status_history_1")
+  back_file_objects_1 FileObjects[] @relation("R_file_objects_1")
+  back_documents_1 Documents[] @relation("R_documents_1")
+  back_document_versions_1 DocumentVersions[] @relation("R_document_versions_1")
+  back_photos_1 Photos[] @relation("R_photos_1")
+  back_project_approvals_1 ProjectApprovals[] @relation("R_project_approvals_1")
+  back_document_requirements_1 DocumentRequirements[] @relation("R_document_requirements_1")
+  back_workflow_templates_1 WorkflowTemplates[] @relation("R_workflow_templates_1")
+  back_workflow_versions_1 WorkflowVersions[] @relation("R_workflow_versions_1")
+  back_template_stages_1 TemplateStages[] @relation("R_template_stages_1")
+  back_template_stage_dependencies_1 TemplateStageDependencies[] @relation("R_template_stage_dependencies_1")
+  back_template_tasks_1 TemplateTasks[] @relation("R_template_tasks_1")
+  back_template_task_dependencies_1 TemplateTaskDependencies[] @relation("R_template_task_dependencies_1")
+  back_template_gates_1 TemplateGates[] @relation("R_template_gates_1")
+  back_project_workflows_1 ProjectWorkflows[] @relation("R_project_workflows_1")
+  back_project_stages_1 ProjectStages[] @relation("R_project_stages_1")
+  back_stage_dependencies_1 StageDependencies[] @relation("R_stage_dependencies_1")
+  back_tasks_1 Tasks[] @relation("R_tasks_1")
+  back_task_dependencies_1 TaskDependencies[] @relation("R_task_dependencies_1")
+  back_task_history_1 TaskHistory[] @relation("R_task_history_1")
+  back_stage_history_1 StageHistory[] @relation("R_stage_history_1")
+  back_task_comments_1 TaskComments[] @relation("R_task_comments_1")
+  back_task_evidence_1 TaskEvidence[] @relation("R_task_evidence_1")
+  back_stage_gates_1 StageGates[] @relation("R_stage_gates_1")
+  back_gate_evaluations_1 GateEvaluations[] @relation("R_gate_evaluations_1")
+  back_equipment_catalog_1 EquipmentCatalog[] @relation("R_equipment_catalog_1")
+  back_pv_module_specs_1 PvModuleSpecs[] @relation("R_pv_module_specs_1")
+  back_inverter_specs_1 InverterSpecs[] @relation("R_inverter_specs_1")
+  back_battery_specs_1 BatterySpecs[] @relation("R_battery_specs_1")
+  back_design_revisions_1 DesignRevisions[] @relation("R_design_revisions_1")
+  back_project_equipment_1 ProjectEquipment[] @relation("R_project_equipment_1")
+  back_mppt_inputs_1 MpptInputs[] @relation("R_mppt_inputs_1")
+  back_pv_strings_1 PvStrings[] @relation("R_pv_strings_1")
+  back_cable_routes_1 CableRoutes[] @relation("R_cable_routes_1")
+  back_inspections_1 Inspections[] @relation("R_inspections_1")
+  back_roof_inspections_1 RoofInspections[] @relation("R_roof_inspections_1")
+  back_electrical_inspections_1 ElectricalInspections[] @relation("R_electrical_inspections_1")
+  back_inspection_evidence_1 InspectionEvidence[] @relation("R_inspection_evidence_1")
+  back_materials_1 Materials[] @relation("R_materials_1")
+  back_suppliers_1 Suppliers[] @relation("R_suppliers_1")
+  back_boq_revisions_1 BoqRevisions[] @relation("R_boq_revisions_1")
+  back_boq_lines_1 BoqLines[] @relation("R_boq_lines_1")
+  back_boq_items_1 BoqItems[] @relation("R_boq_items_1")
+  back_stock_locations_1 StockLocations[] @relation("R_stock_locations_1")
+  back_stock_positions_1 StockPositions[] @relation("R_stock_positions_1")
+  back_purchase_orders_1 PurchaseOrders[] @relation("R_purchase_orders_1")
+  back_purchase_order_items_1 PurchaseOrderItems[] @relation("R_purchase_order_items_1")
+  back_goods_receipts_1 GoodsReceipts[] @relation("R_goods_receipts_1")
+  back_goods_receipt_items_1 GoodsReceiptItems[] @relation("R_goods_receipt_items_1")
+  back_stock_reservations_1 StockReservations[] @relation("R_stock_reservations_1")
+  back_reservation_events_1 ReservationEvents[] @relation("R_reservation_events_1")
+  back_material_issues_1 MaterialIssues[] @relation("R_material_issues_1")
+  back_material_issue_items_1 MaterialIssueItems[] @relation("R_material_issue_items_1")
+  back_stock_movements_1 StockMovements[] @relation("R_stock_movements_1")
+  back_stock_movement_lines_1 StockMovementLines[] @relation("R_stock_movement_lines_1")
+  back_daily_reports_1 DailyReports[] @relation("R_daily_reports_1")
+  back_report_sites_1 ReportSites[] @relation("R_report_sites_1")
+  back_report_workforce_1 ReportWorkforce[] @relation("R_report_workforce_1")
+  back_report_activities_1 ReportActivities[] @relation("R_report_activities_1")
+  back_report_material_usage_1 ReportMaterialUsage[] @relation("R_report_material_usage_1")
+  back_report_photos_1 ReportPhotos[] @relation("R_report_photos_1")
+  back_report_history_1 ReportHistory[] @relation("R_report_history_1")
+  back_project_issues_1 ProjectIssues[] @relation("R_project_issues_1")
+  back_test_templates_1 TestTemplates[] @relation("R_test_templates_1")
+  back_test_template_items_1 TestTemplateItems[] @relation("R_test_template_items_1")
+  back_test_packages_1 TestPackages[] @relation("R_test_packages_1")
+  back_test_requirements_1 TestRequirements[] @relation("R_test_requirements_1")
+  back_test_records_1 TestRecords[] @relation("R_test_records_1")
+  back_test_evidence_1 TestEvidence[] @relation("R_test_evidence_1")
+  back_handover_records_1 HandoverRecords[] @relation("R_handover_records_1")
+  back_handover_items_1 HandoverItems[] @relation("R_handover_items_1")
+  back_audit_logs_1 AuditLogs[] @relation("R_audit_logs_1")
+  back_notifications_1 Notifications[] @relation("R_notifications_1")
+  back_integration_project_links_1 IntegrationProjectLinks[] @relation("R_integration_project_links_1")
+  back_integration_imports_1 IntegrationImports[] @relation("R_integration_imports_1")
+  back_idempotency_requests_1 IdempotencyRequests[] @relation("R_idempotency_requests_1")
+
+  @@unique([slug], map: "uq_companies_slug")
+  @@map("companies")
+  @@schema("solarwise")
+}
+
+model Users {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email_normalized String
+  password_hash String?
+  active Boolean @default(true)
+  row_version Int @default(1)
+  updated_at DateTime @default(now()) @db.Timestamptz(6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  back_company_members_2 CompanyMembers[] @relation("R_company_members_2")
+
+  @@unique([email_normalized], map: "uq_users_email_normalized")
+  @@map("users")
+  @@schema("solarwise")
+}
+
+model Permissions {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code String
+  description String
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  back_role_permissions_3 RolePermissions[] @relation("R_role_permissions_3")
+
+  @@unique([code], map: "uq_permissions_code")
+  @@map("permissions")
+  @@schema("solarwise")
+}
+
+model Roles {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  name String
+  description String?
+  active Boolean @default(true)
+  row_version Int @default(1)
+  updated_at DateTime @default(now()) @db.Timestamptz(6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_roles_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_roles_company_id_companies")
+  back_role_permissions_2 RolePermissions[] @relation("R_role_permissions_2")
+  back_company_members_3 CompanyMembers[] @relation("R_company_members_3")
+  back_membership_invites_2 MembershipInvites[] @relation("R_membership_invites_2")
+
+  @@unique([company_id, id], map: "uq_roles_company_id_id")
+  @@unique([company_id, name], map: "uq_roles_company_id_name")
+  @@map("roles")
+  @@schema("solarwise")
+}
+
+model RolePermissions {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  role_id String @db.Uuid
+  permission_id String @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_role_permissions_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_role_permissions_company_id_companies")
+  rel_2_roles Roles @relation("R_role_permissions_2", fields: [company_id, role_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_role_permissions_company_id_role_id_roles")
+  rel_3_permissions Permissions @relation("R_role_permissions_3", fields: [permission_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_role_permissions_permission_id_permissions")
+
+  @@unique([company_id, id], map: "uq_role_permissions_company_id_id")
+  @@unique([company_id, role_id, permission_id], map: "uq_role_permissions_company_id_role_id_permission_id")
+  @@index([permission_id], map: "ix_role_permissions_permission_id")
+  @@map("role_permissions")
+  @@schema("solarwise")
+}
+
+model CompanyMembers {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  user_id String @db.Uuid
+  role_id String @db.Uuid
+  display_name String
+  status String @default("INVITED")
+  row_version Int @default(1)
+  updated_at DateTime @default(now()) @db.Timestamptz(6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_company_members_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_company_members_company_id_companies")
+  rel_2_users Users @relation("R_company_members_2", fields: [user_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_company_members_user_id_users")
+  rel_3_roles Roles @relation("R_company_members_3", fields: [company_id, role_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_company_members_company_id_role_id_roles")
+  back_membership_invites_3 MembershipInvites[] @relation("R_membership_invites_3")
+  back_projects_3 Projects[] @relation("R_projects_3")
+  back_project_members_3 ProjectMembers[] @relation("R_project_members_3")
+  back_project_status_history_3 ProjectStatusHistory[] @relation("R_project_status_history_3")
+  back_file_objects_3 FileObjects[] @relation("R_file_objects_3")
+  back_documents_3 Documents[] @relation("R_documents_3")
+  back_document_versions_5 DocumentVersions[] @relation("R_document_versions_5")
+  back_document_versions_6 DocumentVersions[] @relation("R_document_versions_6")
+  back_photos_5 Photos[] @relation("R_photos_5")
+  back_project_approvals_4 ProjectApprovals[] @relation("R_project_approvals_4")
+  back_document_requirements_5 DocumentRequirements[] @relation("R_document_requirements_5")
+  back_workflow_versions_3 WorkflowVersions[] @relation("R_workflow_versions_3")
+  back_workflow_versions_4 WorkflowVersions[] @relation("R_workflow_versions_4")
+  back_project_workflows_4 ProjectWorkflows[] @relation("R_project_workflows_4")
+  back_project_stages_5 ProjectStages[] @relation("R_project_stages_5")
+  back_tasks_5 Tasks[] @relation("R_tasks_5")
+  back_tasks_6 Tasks[] @relation("R_tasks_6")
+  back_task_history_4 TaskHistory[] @relation("R_task_history_4")
+  back_stage_history_4 StageHistory[] @relation("R_stage_history_4")
+  back_task_comments_4 TaskComments[] @relation("R_task_comments_4")
+  back_task_evidence_6 TaskEvidence[] @relation("R_task_evidence_6")
+  back_gate_evaluations_4 GateEvaluations[] @relation("R_gate_evaluations_4")
+  sld_revisions SingleLineDiagrams[] @relation("SLD_actor")
+  back_design_revisions_3 DesignRevisions[] @relation("R_design_revisions_3")
+  back_design_revisions_4 DesignRevisions[] @relation("R_design_revisions_4")
+  back_inspections_4 Inspections[] @relation("R_inspections_4")
+  back_inspections_5 Inspections[] @relation("R_inspections_5")
+  back_boq_revisions_4 BoqRevisions[] @relation("R_boq_revisions_4")
+  back_boq_revisions_5 BoqRevisions[] @relation("R_boq_revisions_5")
+  back_purchase_orders_3 PurchaseOrders[] @relation("R_purchase_orders_3")
+  back_goods_receipts_3 GoodsReceipts[] @relation("R_goods_receipts_3")
+  back_stock_reservations_6 StockReservations[] @relation("R_stock_reservations_6")
+  back_reservation_events_4 ReservationEvents[] @relation("R_reservation_events_4")
+  back_material_issues_5 MaterialIssues[] @relation("R_material_issues_5")
+  back_stock_movements_3 StockMovements[] @relation("R_stock_movements_3")
+  back_daily_reports_3 DailyReports[] @relation("R_daily_reports_3")
+  back_daily_reports_4 DailyReports[] @relation("R_daily_reports_4")
+  back_report_workforce_4 ReportWorkforce[] @relation("R_report_workforce_4")
+  back_report_history_4 ReportHistory[] @relation("R_report_history_4")
+  back_project_issues_5 ProjectIssues[] @relation("R_project_issues_5")
+  back_project_issues_6 ProjectIssues[] @relation("R_project_issues_6")
+  back_test_templates_2 TestTemplates[] @relation("R_test_templates_2")
+  back_test_packages_5 TestPackages[] @relation("R_test_packages_5")
+  back_test_records_4 TestRecords[] @relation("R_test_records_4")
+  back_test_records_5 TestRecords[] @relation("R_test_records_5")
+  back_handover_records_3 HandoverRecords[] @relation("R_handover_records_3")
+  back_handover_items_6 HandoverItems[] @relation("R_handover_items_6")
+  back_audit_logs_3 AuditLogs[] @relation("R_audit_logs_3")
+  back_notifications_2 Notifications[] @relation("R_notifications_2")
+  back_idempotency_requests_2 IdempotencyRequests[] @relation("R_idempotency_requests_2")
+
+  @@unique([company_id, id], map: "uq_company_members_company_id_id")
+  @@unique([company_id, user_id], map: "uq_company_members_company_id_user_id")
+  @@index([user_id, status], map: "ix_company_members_user_id_status")
+  @@index([company_id, role_id], map: "ix_company_members_company_id_role_id")
+  @@map("company_members")
+  @@schema("solarwise")
+}
+
+model MembershipInvites {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  role_id String @db.Uuid
+  email_normalized String
+  token_hash String
+  expires_at DateTime @db.Timestamptz(6)
+  accepted_at DateTime? @db.Timestamptz(6)
+  invited_by String @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_membership_invites_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_membership_invites_company_id_companies")
+  rel_2_roles Roles @relation("R_membership_invites_2", fields: [company_id, role_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_membership_invites_company_id_role_id_roles")
+  rel_3_company_members CompanyMembers @relation("R_membership_invites_3", fields: [company_id, invited_by], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_membership_invites_company_id_invited_by_company_members")
+
+  @@unique([company_id, id], map: "uq_membership_invites_company_id_id")
+  @@unique([company_id, token_hash], map: "uq_membership_invites_company_id_token_hash")
+  @@index([company_id, role_id], map: "ix_membership_invites_company_id_role_id")
+  @@index([company_id, invited_by], map: "ix_membership_invites_company_id_invited_by")
+  @@map("membership_invites")
+  @@schema("solarwise")
+}
+
+model Clients {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  name String
+  email String?
+  phone String?
+  address String?
+  archived_at DateTime? @db.Timestamptz(6)
+  row_version Int @default(1)
+  updated_at DateTime @default(now()) @db.Timestamptz(6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_clients_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_clients_company_id_companies")
+  back_client_contacts_2 ClientContacts[] @relation("R_client_contacts_2")
+  back_projects_2 Projects[] @relation("R_projects_2")
+
+  @@unique([company_id, id], map: "uq_clients_company_id_id")
+  @@index([company_id, name], map: "ix_clients_company_id_name")
+  @@map("clients")
+  @@schema("solarwise")
+}
+
+model ClientContacts {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  client_id String @db.Uuid
+  name String
+  email String?
+  phone String?
+  position String?
+  row_version Int @default(1)
+  updated_at DateTime @default(now()) @db.Timestamptz(6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_client_contacts_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_client_contacts_company_id_companies")
+  rel_2_clients Clients @relation("R_client_contacts_2", fields: [company_id, client_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_client_contacts_company_id_client_id_clients")
+
+  @@unique([company_id, id], map: "uq_client_contacts_company_id_id")
+  @@index([company_id, client_id], map: "ix_client_contacts_company_id_client_id")
+  @@map("client_contacts")
+  @@schema("solarwise")
+}
+
+model Projects {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  client_id String @db.Uuid
+  reference String
+  name String
+  description String?
+  application String
+  system_type String
+  status String @default("DRAFT")
+  manager_member_id String? @db.Uuid
+  start_date DateTime? @db.Date
+  target_date DateTime? @db.Date
+  closed_at DateTime? @db.Timestamptz(6)
+  archived_at DateTime? @db.Timestamptz(6)
+  row_version Int @default(1)
+  updated_at DateTime @default(now()) @db.Timestamptz(6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_projects_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_projects_company_id_companies")
+  rel_2_clients Clients @relation("R_projects_2", fields: [company_id, client_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_projects_company_id_client_id_clients")
+  rel_3_company_members CompanyMembers? @relation("R_projects_3", fields: [company_id, manager_member_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_projects_company_id_manager_member_id_company_members")
+  back_project_sites_2 ProjectSites[] @relation("R_project_sites_2")
+  back_project_members_2 ProjectMembers[] @relation("R_project_members_2")
+  back_project_status_history_2 ProjectStatusHistory[] @relation("R_project_status_history_2")
+  back_file_objects_2 FileObjects[] @relation("R_file_objects_2")
+  back_documents_2 Documents[] @relation("R_documents_2")
+  back_document_versions_2 DocumentVersions[] @relation("R_document_versions_2")
+  back_photos_2 Photos[] @relation("R_photos_2")
+  back_project_approvals_2 ProjectApprovals[] @relation("R_project_approvals_2")
+  back_document_requirements_2 DocumentRequirements[] @relation("R_document_requirements_2")
+  back_project_workflows_2 ProjectWorkflows? @relation("R_project_workflows_2")
+  back_project_stages_2 ProjectStages[] @relation("R_project_stages_2")
+  back_stage_dependencies_2 StageDependencies[] @relation("R_stage_dependencies_2")
+  back_tasks_2 Tasks[] @relation("R_tasks_2")
+  back_task_dependencies_2 TaskDependencies[] @relation("R_task_dependencies_2")
+  back_task_history_2 TaskHistory[] @relation("R_task_history_2")
+  back_stage_history_2 StageHistory[] @relation("R_stage_history_2")
+  back_task_comments_2 TaskComments[] @relation("R_task_comments_2")
+  back_task_evidence_2 TaskEvidence[] @relation("R_task_evidence_2")
+  back_stage_gates_2 StageGates[] @relation("R_stage_gates_2")
+  back_gate_evaluations_2 GateEvaluations[] @relation("R_gate_evaluations_2")
+  back_design_revisions_2 DesignRevisions[] @relation("R_design_revisions_2")
+  back_project_equipment_2 ProjectEquipment[] @relation("R_project_equipment_2")
+  back_mppt_inputs_2 MpptInputs[] @relation("R_mppt_inputs_2")
+  back_pv_strings_2 PvStrings[] @relation("R_pv_strings_2")
+  back_cable_routes_2 CableRoutes[] @relation("R_cable_routes_2")
+  back_inspections_2 Inspections[] @relation("R_inspections_2")
+  back_roof_inspections_2 RoofInspections[] @relation("R_roof_inspections_2")
+  back_electrical_inspections_2 ElectricalInspections[] @relation("R_electrical_inspections_2")
+  back_inspection_evidence_2 InspectionEvidence[] @relation("R_inspection_evidence_2")
+  back_boq_revisions_2 BoqRevisions[] @relation("R_boq_revisions_2")
+  back_boq_lines_2 BoqLines[] @relation("R_boq_lines_2")
+  back_boq_items_2 BoqItems[] @relation("R_boq_items_2")
+  back_stock_locations_2 StockLocations[] @relation("R_stock_locations_2")
+  back_purchase_order_items_4 PurchaseOrderItems[] @relation("R_purchase_order_items_4")
+  back_stock_reservations_2 StockReservations[] @relation("R_stock_reservations_2")
+  back_reservation_events_2 ReservationEvents[] @relation("R_reservation_events_2")
+  back_material_issues_2 MaterialIssues[] @relation("R_material_issues_2")
+  back_material_issue_items_2 MaterialIssueItems[] @relation("R_material_issue_items_2")
+  back_stock_movements_2 StockMovements[] @relation("R_stock_movements_2")
+  back_stock_movement_lines_6 StockMovementLines[] @relation("R_stock_movement_lines_6")
+  back_daily_reports_2 DailyReports[] @relation("R_daily_reports_2")
+  back_report_sites_2 ReportSites[] @relation("R_report_sites_2")
+  back_report_workforce_2 ReportWorkforce[] @relation("R_report_workforce_2")
+  back_report_activities_2 ReportActivities[] @relation("R_report_activities_2")
+  back_report_material_usage_2 ReportMaterialUsage[] @relation("R_report_material_usage_2")
+  back_report_photos_2 ReportPhotos[] @relation("R_report_photos_2")
+  back_report_history_2 ReportHistory[] @relation("R_report_history_2")
+  back_project_issues_2 ProjectIssues[] @relation("R_project_issues_2")
+  back_test_packages_2 TestPackages[] @relation("R_test_packages_2")
+  back_test_requirements_2 TestRequirements[] @relation("R_test_requirements_2")
+  back_test_records_2 TestRecords[] @relation("R_test_records_2")
+  back_test_evidence_2 TestEvidence[] @relation("R_test_evidence_2")
+  back_handover_records_2 HandoverRecords[] @relation("R_handover_records_2")
+  back_handover_items_2 HandoverItems[] @relation("R_handover_items_2")
+  back_audit_logs_2 AuditLogs[] @relation("R_audit_logs_2")
+  back_notifications_3 Notifications[] @relation("R_notifications_3")
+  back_integration_project_links_2 IntegrationProjectLinks[] @relation("R_integration_project_links_2")
+  back_integration_imports_2 IntegrationImports[] @relation("R_integration_imports_2")
+
+  @@unique([company_id, id], map: "uq_projects_company_id_id")
+  @@unique([company_id, reference], map: "uq_projects_company_id_reference")
+  @@index([company_id, status, target_date], map: "ix_projects_company_id_status_target_date")
+  @@index([company_id, manager_member_id, status], map: "ix_projects_company_id_manager_member_id_status")
+  @@index([company_id, client_id], map: "ix_projects_company_id_client_id")
+  @@map("projects")
+  @@schema("solarwise")
+}
+
+model ProjectSites {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  project_id String @db.Uuid
+  name String
+  address String
+  latitude Decimal? @db.Decimal(18, 6)
+  longitude Decimal? @db.Decimal(18, 6)
+  google_maps_url String?
+  timezone String?
+  row_version Int @default(1)
+  updated_at DateTime @default(now()) @db.Timestamptz(6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_project_sites_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_project_sites_company_id_companies")
+  rel_2_projects Projects @relation("R_project_sites_2", fields: [company_id, project_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_project_sites_company_id_project_id_projects")
+  back_photos_4 Photos[] @relation("R_photos_4")
+  back_cable_routes_4 CableRoutes[] @relation("R_cable_routes_4")
+  back_inspections_3 Inspections[] @relation("R_inspections_3")
+  back_stock_locations_3 StockLocations[] @relation("R_stock_locations_3")
+  back_report_sites_4 ReportSites[] @relation("R_report_sites_4")
+  back_report_activities_4 ReportActivities[] @relation("R_report_activities_4")
+
+  @@unique([company_id, id], map: "uq_project_sites_company_id_id")
+  @@unique([company_id, project_id, id], map: "uq_project_sites_company_id_project_id_id")
+  @@unique([company_id, project_id, name], map: "uq_project_sites_company_id_project_id_name")
+  @@map("project_sites")
+  @@schema("solarwise")
+}
+
+model ProjectMembers {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  project_id String @db.Uuid
+  member_id String @db.Uuid
+  project_role String
+  active Boolean @default(true)
+  row_version Int @default(1)
+  updated_at DateTime @default(now()) @db.Timestamptz(6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_project_members_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_project_members_company_id_companies")
+  rel_2_projects Projects @relation("R_project_members_2", fields: [company_id, project_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_project_members_company_id_project_id_projects")
+  rel_3_company_members CompanyMembers @relation("R_project_members_3", fields: [company_id, member_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_project_members_company_id_member_id_company_members")
+
+  @@unique([company_id, id], map: "uq_project_members_company_id_id")
+  @@unique([company_id, project_id, id], map: "uq_project_members_company_id_project_id_id")
+  @@unique([company_id, project_id, member_id], map: "uq_project_members_company_id_project_id_member_id")
+  @@index([company_id, member_id, active], map: "ix_project_members_company_id_member_id_active")
+  @@map("project_members")
+  @@schema("solarwise")
+}
+
+model ProjectStatusHistory {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  project_id String @db.Uuid
+  old_status String?
+  new_status String
+  actor_id String @db.Uuid
+  reason String?
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_project_status_history_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_project_status_history_company_id_companies")
+  rel_2_projects Projects @relation("R_project_status_history_2", fields: [company_id, project_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_project_status_history_company_id_project_id_projects")
+  rel_3_company_members CompanyMembers @relation("R_project_status_history_3", fields: [company_id, actor_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_project_status_history_company_id_actor_id_co_a9f34aed12")
+
+  @@unique([company_id, id], map: "uq_project_status_history_company_id_id")
+  @@unique([company_id, project_id, id], map: "uq_project_status_history_company_id_project_id_id")
+  @@index([company_id, actor_id], map: "ix_project_status_history_company_id_actor_id")
+  @@map("project_status_history")
+  @@schema("solarwise")
+}
+
+model FileObjects {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  project_id String @db.Uuid
+  storage_key String
+  content_type String
+  byte_size BigInt
+  sha256 String?
+  state String @default("PENDING")
+  uploaded_by String @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_file_objects_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_file_objects_company_id_companies")
+  rel_2_projects Projects @relation("R_file_objects_2", fields: [company_id, project_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_file_objects_company_id_project_id_projects")
+  rel_3_company_members CompanyMembers @relation("R_file_objects_3", fields: [company_id, uploaded_by], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_file_objects_company_id_uploaded_by_company_members")
+  back_document_versions_4 DocumentVersions[] @relation("R_document_versions_4")
+  back_photos_3 Photos[] @relation("R_photos_3")
+
+  @@unique([company_id, id], map: "uq_file_objects_company_id_id")
+  @@unique([company_id, project_id, id], map: "uq_file_objects_company_id_project_id_id")
+  @@unique([storage_key], map: "uq_file_objects_storage_key")
+  @@index([company_id, uploaded_by], map: "ix_file_objects_company_id_uploaded_by")
+  @@map("file_objects")
+  @@schema("solarwise")
+}
+
+model Documents {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  project_id String @db.Uuid
+  title String
+  category String
+  description String?
+  created_by String @db.Uuid
+  archived_at DateTime? @db.Timestamptz(6)
+  row_version Int @default(1)
+  updated_at DateTime @default(now()) @db.Timestamptz(6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_documents_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_documents_company_id_companies")
+  rel_2_projects Projects @relation("R_documents_2", fields: [company_id, project_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_documents_company_id_project_id_projects")
+  rel_3_company_members CompanyMembers @relation("R_documents_3", fields: [company_id, created_by], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_documents_company_id_created_by_company_members")
+  back_document_versions_3 DocumentVersions[] @relation("R_document_versions_3")
+
+  @@unique([company_id, id], map: "uq_documents_company_id_id")
+  @@unique([company_id, project_id, id], map: "uq_documents_company_id_project_id_id")
+  @@index([company_id, project_id, category], map: "ix_documents_company_id_project_id_category")
+  @@index([company_id, created_by], map: "ix_documents_company_id_created_by")
+  @@map("documents")
+  @@schema("solarwise")
+}
+
+model DocumentVersions {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  project_id String @db.Uuid
+  document_id String @db.Uuid
+  file_id String @db.Uuid
+  version_no Int
+  uploaded_by String @db.Uuid
+  status String @default("DRAFT")
+  approved_by String? @db.Uuid
+  approved_at DateTime? @db.Timestamptz(6)
+  remarks String?
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_document_versions_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_document_versions_company_id_companies")
+  rel_2_projects Projects @relation("R_document_versions_2", fields: [company_id, project_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_document_versions_company_id_project_id_projects")
+  rel_3_documents Documents @relation("R_document_versions_3", fields: [company_id, project_id, document_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_document_versions_company_id_project_id_docum_043f595c87")
+  rel_4_file_objects FileObjects @relation("R_document_versions_4", fields: [company_id, project_id, file_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_document_versions_company_id_project_id_file__c0b68b679a")
+  rel_5_company_members CompanyMembers @relation("R_document_versions_5", fields: [company_id, uploaded_by], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_document_versions_company_id_uploaded_by_company_members")
+  rel_6_company_members CompanyMembers? @relation("R_document_versions_6", fields: [company_id, approved_by], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_document_versions_company_id_approved_by_company_members")
+  back_project_approvals_3 ProjectApprovals[] @relation("R_project_approvals_3")
+  back_document_requirements_3 DocumentRequirements[] @relation("R_document_requirements_3")
+  back_task_evidence_4 TaskEvidence[] @relation("R_task_evidence_4")
+  back_inspection_evidence_4 InspectionEvidence[] @relation("R_inspection_evidence_4")
+  back_test_evidence_4 TestEvidence[] @relation("R_test_evidence_4")
+  back_handover_items_4 HandoverItems[] @relation("R_handover_items_4")
+
+  @@unique([company_id, id], map: "uq_document_versions_company_id_id")
+  @@unique([company_id, project_id, id], map: "uq_document_versions_company_id_project_id_id")
+  @@unique([company_id, project_id, document_id, version_no], map: "uq_document_versions_company_id_project_id_docum_c43233b6f4")
+  @@index([company_id, project_id, file_id], map: "ix_document_versions_company_id_project_id_file_id")
+  @@index([company_id, uploaded_by], map: "ix_document_versions_company_id_uploaded_by")
+  @@index([company_id, approved_by], map: "ix_document_versions_company_id_approved_by")
+  @@map("document_versions")
+  @@schema("solarwise")
+}
+
+model Photos {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  project_id String @db.Uuid
+  file_id String @db.Uuid
+  site_id String? @db.Uuid
+  category String
+  description String?
+  captured_at DateTime? @db.Timestamptz(6)
+  uploaded_by String @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_photos_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_photos_company_id_companies")
+  rel_2_projects Projects @relation("R_photos_2", fields: [company_id, project_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_photos_company_id_project_id_projects")
+  rel_3_file_objects FileObjects @relation("R_photos_3", fields: [company_id, project_id, file_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_photos_company_id_project_id_file_id_file_objects")
+  rel_4_project_sites ProjectSites? @relation("R_photos_4", fields: [company_id, project_id, site_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_photos_company_id_project_id_site_id_project_sites")
+  rel_5_company_members CompanyMembers @relation("R_photos_5", fields: [company_id, uploaded_by], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_photos_company_id_uploaded_by_company_members")
+  back_task_evidence_5 TaskEvidence[] @relation("R_task_evidence_5")
+  back_inspection_evidence_5 InspectionEvidence[] @relation("R_inspection_evidence_5")
+  back_report_photos_4 ReportPhotos[] @relation("R_report_photos_4")
+  back_test_evidence_5 TestEvidence[] @relation("R_test_evidence_5")
+  back_handover_items_5 HandoverItems[] @relation("R_handover_items_5")
+
+  @@unique([company_id, id], map: "uq_photos_company_id_id")
+  @@unique([company_id, project_id, id], map: "uq_photos_company_id_project_id_id")
+  @@index([company_id, project_id, category, captured_at], map: "ix_photos_company_id_project_id_category_captured_at")
+  @@index([company_id, project_id, file_id], map: "ix_photos_company_id_project_id_file_id")
+  @@index([company_id, project_id, site_id], map: "ix_photos_company_id_project_id_site_id")
+  @@index([company_id, uploaded_by], map: "ix_photos_company_id_uploaded_by")
+  @@map("photos")
+  @@schema("solarwise")
+}
+
+model ProjectApprovals {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  project_id String @db.Uuid
+  title String
+  authority String?
+  kind String
+  status String @default("PENDING")
+  required Boolean @default(true)
+  document_version_id String? @db.Uuid
+  submitted_at DateTime? @db.Timestamptz(6)
+  decision_at DateTime? @db.Timestamptz(6)
+  reviewed_by String? @db.Uuid
+  remarks String?
+  row_version Int @default(1)
+  updated_at DateTime @default(now()) @db.Timestamptz(6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_project_approvals_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_project_approvals_company_id_companies")
+  rel_2_projects Projects @relation("R_project_approvals_2", fields: [company_id, project_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_project_approvals_company_id_project_id_projects")
+  rel_3_document_versions DocumentVersions? @relation("R_project_approvals_3", fields: [company_id, project_id, document_version_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_project_approvals_company_id_project_id_docum_94d5ab3b53")
+  rel_4_company_members CompanyMembers? @relation("R_project_approvals_4", fields: [company_id, reviewed_by], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_project_approvals_company_id_reviewed_by_company_members")
+  back_document_requirements_4 DocumentRequirements[] @relation("R_document_requirements_4")
+
+  @@unique([company_id, id], map: "uq_project_approvals_company_id_id")
+  @@unique([company_id, project_id, id], map: "uq_project_approvals_company_id_project_id_id")
+  @@index([company_id, project_id, status], map: "ix_project_approvals_company_id_project_id_status")
+  @@index([company_id, project_id, document_version_id], map: "ix_project_approvals_company_id_project_id_docum_c839815628")
+  @@index([company_id, reviewed_by], map: "ix_project_approvals_company_id_reviewed_by")
+  @@map("project_approvals")
+  @@schema("solarwise")
+}
+
+model DocumentRequirements {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  project_id String @db.Uuid
+  title String
+  weight Decimal @default(1) @db.Decimal(18, 6)
+  required Boolean @default(true)
+  status String @default("PENDING")
+  document_version_id String? @db.Uuid
+  approval_id String? @db.Uuid
+  accepted_by String? @db.Uuid
+  exclusion_reason String?
+  row_version Int @default(1)
+  updated_at DateTime @default(now()) @db.Timestamptz(6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_document_requirements_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_document_requirements_company_id_companies")
+  rel_2_projects Projects @relation("R_document_requirements_2", fields: [company_id, project_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_document_requirements_company_id_project_id_projects")
+  rel_3_document_versions DocumentVersions? @relation("R_document_requirements_3", fields: [company_id, project_id, document_version_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_document_requirements_company_id_project_id_d_c0180fc1db")
+  rel_4_project_approvals ProjectApprovals? @relation("R_document_requirements_4", fields: [company_id, project_id, approval_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_document_requirements_company_id_project_id_a_9467a40d33")
+  rel_5_company_members CompanyMembers? @relation("R_document_requirements_5", fields: [company_id, accepted_by], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_document_requirements_company_id_accepted_by__4a82dd49d9")
+
+  @@unique([company_id, id], map: "uq_document_requirements_company_id_id")
+  @@unique([company_id, project_id, id], map: "uq_document_requirements_company_id_project_id_id")
+  @@index([company_id, project_id, document_version_id], map: "ix_document_requirements_company_id_project_id_d_a2aaa5d549")
+  @@index([company_id, project_id, approval_id], map: "ix_document_requirements_company_id_project_id_approval_id")
+  @@index([company_id, accepted_by], map: "ix_document_requirements_company_id_accepted_by")
+  @@map("document_requirements")
+  @@schema("solarwise")
+}
+
+model WorkflowTemplates {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  name String
+  description String?
+  origin String @default("CUSTOM")
+  seed_code String?
+  archived_at DateTime? @db.Timestamptz(6)
+  row_version Int @default(1)
+  updated_at DateTime @default(now()) @db.Timestamptz(6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_workflow_templates_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_workflow_templates_company_id_companies")
+  back_workflow_versions_2 WorkflowVersions[] @relation("R_workflow_versions_2")
+
+  @@unique([company_id, id], map: "uq_workflow_templates_company_id_id")
+  @@unique([company_id, name], map: "uq_workflow_templates_company_id_name")
+  @@map("workflow_templates")
+  @@schema("solarwise")
+}
+
+model WorkflowVersions {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  template_id String @db.Uuid
+  version_no Int
+  status String @default("DRAFT")
+  created_by String @db.Uuid
+  published_by String? @db.Uuid
+  published_at DateTime? @db.Timestamptz(6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_workflow_versions_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_workflow_versions_company_id_companies")
+  rel_2_workflow_templates WorkflowTemplates @relation("R_workflow_versions_2", fields: [company_id, template_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_workflow_versions_company_id_template_id_work_07c41402d4")
+  rel_3_company_members CompanyMembers @relation("R_workflow_versions_3", fields: [company_id, created_by], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_workflow_versions_company_id_created_by_company_members")
+  rel_4_company_members CompanyMembers? @relation("R_workflow_versions_4", fields: [company_id, published_by], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_workflow_versions_company_id_published_by_company_members")
+  back_template_stages_2 TemplateStages[] @relation("R_template_stages_2")
+  back_template_stage_dependencies_2 TemplateStageDependencies[] @relation("R_template_stage_dependencies_2")
+  back_template_tasks_2 TemplateTasks[] @relation("R_template_tasks_2")
+  back_template_task_dependencies_2 TemplateTaskDependencies[] @relation("R_template_task_dependencies_2")
+  back_template_gates_2 TemplateGates[] @relation("R_template_gates_2")
+  back_project_workflows_3 ProjectWorkflows[] @relation("R_project_workflows_3")
+
+  @@unique([company_id, id], map: "uq_workflow_versions_company_id_id")
+  @@unique([company_id, template_id, version_no], map: "uq_workflow_versions_company_id_template_id_version_no")
+  @@index([company_id, created_by], map: "ix_workflow_versions_company_id_created_by")
+  @@index([company_id, published_by], map: "ix_workflow_versions_company_id_published_by")
+  @@map("workflow_versions")
+  @@schema("solarwise")
+}
+
+model TemplateStages {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  workflow_version_id String @db.Uuid
+  code String
+  title String
+  sort_order Int
+  weight Decimal @default(1) @db.Decimal(18, 6)
+  mandatory Boolean @default(true)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_template_stages_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_template_stages_company_id_companies")
+  rel_2_workflow_versions WorkflowVersions @relation("R_template_stages_2", fields: [company_id, workflow_version_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_template_stages_company_id_workflow_version_i_80e49331b2")
+  back_template_stage_dependencies_3 TemplateStageDependencies[] @relation("R_template_stage_dependencies_3")
+  back_template_stage_dependencies_4 TemplateStageDependencies[] @relation("R_template_stage_dependencies_4")
+  back_template_tasks_3 TemplateTasks[] @relation("R_template_tasks_3")
+  back_template_gates_3 TemplateGates[] @relation("R_template_gates_3")
+  back_project_stages_4 ProjectStages[] @relation("R_project_stages_4")
+
+  @@unique([company_id, id], map: "uq_template_stages_company_id_id")
+  @@unique([company_id, workflow_version_id, code], map: "uq_template_stages_company_id_workflow_version_id_code")
+  @@unique([company_id, workflow_version_id, id], map: "uq_template_stages_company_id_workflow_version_id_id")
+  @@map("template_stages")
+  @@schema("solarwise")
+}
+
+model TemplateStageDependencies {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  workflow_version_id String @db.Uuid
+  stage_id String @db.Uuid
+  prerequisite_id String @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_template_stage_dependencies_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_template_stage_dependencies_company_id_companies")
+  rel_2_workflow_versions WorkflowVersions @relation("R_template_stage_dependencies_2", fields: [company_id, workflow_version_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_template_stage_dependencies_company_id_workfl_75250ea7d8")
+  rel_3_template_stages TemplateStages @relation("R_template_stage_dependencies_3", fields: [company_id, workflow_version_id, stage_id], references: [company_id, workflow_version_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_template_stage_dependencies_company_id_workfl_5ff11c512b")
+  rel_4_template_stages TemplateStages @relation("R_template_stage_dependencies_4", fields: [company_id, workflow_version_id, prerequisite_id], references: [company_id, workflow_version_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_template_stage_dependencies_company_id_workfl_7498f78bf4")
+
+  @@unique([company_id, id], map: "uq_template_stage_dependencies_company_id_id")
+  @@unique([company_id, workflow_version_id, stage_id, prerequisite_id], map: "uq_template_stage_dependencies_company_id_workfl_03f006c708")
+  @@index([company_id, workflow_version_id, prerequisite_id], map: "ix_template_stage_dependencies_company_id_workfl_ec85579968")
+  @@map("template_stage_dependencies")
+  @@schema("solarwise")
+}
+
+model TemplateTasks {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  workflow_version_id String @db.Uuid
+  stage_id String @db.Uuid
+  code String
+  title String
+  description String?
+  category String
+  weight Decimal @default(1) @db.Decimal(18, 6)
+  mandatory Boolean @default(true)
+  requires_verification Boolean @default(true)
+  sort_order Int @default(0)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_template_tasks_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_template_tasks_company_id_companies")
+  rel_2_workflow_versions WorkflowVersions @relation("R_template_tasks_2", fields: [company_id, workflow_version_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_template_tasks_company_id_workflow_version_id_21872d5168")
+  rel_3_template_stages TemplateStages @relation("R_template_tasks_3", fields: [company_id, workflow_version_id, stage_id], references: [company_id, workflow_version_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_template_tasks_company_id_workflow_version_id_ccf2a1307f")
+  back_template_task_dependencies_3 TemplateTaskDependencies[] @relation("R_template_task_dependencies_3")
+  back_template_task_dependencies_4 TemplateTaskDependencies[] @relation("R_template_task_dependencies_4")
+  back_tasks_4 Tasks[] @relation("R_tasks_4")
+
+  @@unique([company_id, id], map: "uq_template_tasks_company_id_id")
+  @@unique([company_id, workflow_version_id, code], map: "uq_template_tasks_company_id_workflow_version_id_code")
+  @@unique([company_id, workflow_version_id, id], map: "uq_template_tasks_company_id_workflow_version_id_id")
+  @@index([company_id, workflow_version_id, stage_id], map: "ix_template_tasks_company_id_workflow_version_id_stage_id")
+  @@map("template_tasks")
+  @@schema("solarwise")
+}
+
+model TemplateTaskDependencies {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  workflow_version_id String @db.Uuid
+  task_id String @db.Uuid
+  prerequisite_id String @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_template_task_dependencies_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_template_task_dependencies_company_id_companies")
+  rel_2_workflow_versions WorkflowVersions @relation("R_template_task_dependencies_2", fields: [company_id, workflow_version_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_template_task_dependencies_company_id_workflo_1a86150ecc")
+  rel_3_template_tasks TemplateTasks @relation("R_template_task_dependencies_3", fields: [company_id, workflow_version_id, task_id], references: [company_id, workflow_version_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_template_task_dependencies_company_id_workflo_f340f882ac")
+  rel_4_template_tasks TemplateTasks @relation("R_template_task_dependencies_4", fields: [company_id, workflow_version_id, prerequisite_id], references: [company_id, workflow_version_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_template_task_dependencies_company_id_workflo_bb543ed0ce")
+
+  @@unique([company_id, id], map: "uq_template_task_dependencies_company_id_id")
+  @@unique([company_id, workflow_version_id, task_id, prerequisite_id], map: "uq_template_task_dependencies_company_id_workflo_32786273a7")
+  @@index([company_id, workflow_version_id, prerequisite_id], map: "ix_template_task_dependencies_company_id_workflo_d0a6dd7e96")
+  @@map("template_task_dependencies")
+  @@schema("solarwise")
+}
+
+model TemplateGates {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  workflow_version_id String @db.Uuid
+  stage_id String @db.Uuid
+  gate_type String
+  title String
+  configuration Json @default("{}")
+  mandatory Boolean @default(true)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_template_gates_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_template_gates_company_id_companies")
+  rel_2_workflow_versions WorkflowVersions @relation("R_template_gates_2", fields: [company_id, workflow_version_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_template_gates_company_id_workflow_version_id_d210ccea09")
+  rel_3_template_stages TemplateStages @relation("R_template_gates_3", fields: [company_id, workflow_version_id, stage_id], references: [company_id, workflow_version_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_template_gates_company_id_workflow_version_id_bbf91ec500")
+  back_stage_gates_4 StageGates[] @relation("R_stage_gates_4")
+
+  @@unique([company_id, id], map: "uq_template_gates_company_id_id")
+  @@index([company_id, workflow_version_id], map: "ix_template_gates_company_id_workflow_version_id")
+  @@index([company_id, workflow_version_id, stage_id], map: "ix_template_gates_company_id_workflow_version_id_stage_id")
+  @@map("template_gates")
+  @@schema("solarwise")
+}
+
+model ProjectWorkflows {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  project_id String @db.Uuid
+  source_version_id String? @db.Uuid
+  name String
+  instantiated_by String @db.Uuid
+  change_version Int @default(1)
+  row_version Int @default(1)
+  updated_at DateTime @default(now()) @db.Timestamptz(6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_project_workflows_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_project_workflows_company_id_companies")
+  rel_2_projects Projects @relation("R_project_workflows_2", fields: [company_id, project_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_project_workflows_company_id_project_id_projects")
+  rel_3_workflow_versions WorkflowVersions? @relation("R_project_workflows_3", fields: [company_id, source_version_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_project_workflows_company_id_source_version_i_6ef32e59f8")
+  rel_4_company_members CompanyMembers @relation("R_project_workflows_4", fields: [company_id, instantiated_by], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_project_workflows_company_id_instantiated_by__76875d386d")
+  back_project_stages_3 ProjectStages[] @relation("R_project_stages_3")
+
+  @@unique([company_id, id], map: "uq_project_workflows_company_id_id")
+  @@unique([company_id, project_id, id], map: "uq_project_workflows_company_id_project_id_id")
+  @@unique([company_id, project_id], map: "uq_project_workflows_company_id_project_id")
+  @@index([company_id, source_version_id], map: "ix_project_workflows_company_id_source_version_id")
+  @@index([company_id, instantiated_by], map: "ix_project_workflows_company_id_instantiated_by")
+  @@map("project_workflows")
+  @@schema("solarwise")
+}
+
+model ProjectStages {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  project_id String @db.Uuid
+  workflow_id String @db.Uuid
+  source_stage_id String? @db.Uuid
+  code String
+  title String
+  sort_order Int
+  weight Decimal @default(1) @db.Decimal(18, 6)
+  mandatory Boolean @default(true)
+  status String @default("NOT_STARTED")
+  planned_date DateTime? @db.Date
+  completed_at DateTime? @db.Timestamptz(6)
+  completed_by String? @db.Uuid
+  exclusion_reason String?
+  row_version Int @default(1)
+  updated_at DateTime @default(now()) @db.Timestamptz(6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_project_stages_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_project_stages_company_id_companies")
+  rel_2_projects Projects @relation("R_project_stages_2", fields: [company_id, project_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_project_stages_company_id_project_id_projects")
+  rel_3_project_workflows ProjectWorkflows @relation("R_project_stages_3", fields: [company_id, project_id, workflow_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_project_stages_company_id_project_id_workflow_0b10694431")
+  rel_4_template_stages TemplateStages? @relation("R_project_stages_4", fields: [company_id, source_stage_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_project_stages_company_id_source_stage_id_template_stages")
+  rel_5_company_members CompanyMembers? @relation("R_project_stages_5", fields: [company_id, completed_by], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_project_stages_company_id_completed_by_company_members")
+  back_stage_dependencies_3 StageDependencies[] @relation("R_stage_dependencies_3")
+  back_stage_dependencies_4 StageDependencies[] @relation("R_stage_dependencies_4")
+  back_tasks_3 Tasks[] @relation("R_tasks_3")
+  back_stage_history_3 StageHistory[] @relation("R_stage_history_3")
+  back_stage_gates_3 StageGates[] @relation("R_stage_gates_3")
+
+  @@unique([company_id, id], map: "uq_project_stages_company_id_id")
+  @@unique([company_id, project_id, id], map: "uq_project_stages_company_id_project_id_id")
+  @@unique([company_id, project_id, code], map: "uq_project_stages_company_id_project_id_code")
+  @@index([company_id, project_id, status, planned_date], map: "ix_project_stages_company_id_project_id_status_planned_date")
+  @@index([company_id, project_id, workflow_id], map: "ix_project_stages_company_id_project_id_workflow_id")
+  @@index([company_id, source_stage_id], map: "ix_project_stages_company_id_source_stage_id")
+  @@index([company_id, completed_by], map: "ix_project_stages_company_id_completed_by")
+  @@map("project_stages")
+  @@schema("solarwise")
+}
+
+model StageDependencies {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  project_id String @db.Uuid
+  stage_id String @db.Uuid
+  prerequisite_id String @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_stage_dependencies_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_stage_dependencies_company_id_companies")
+  rel_2_projects Projects @relation("R_stage_dependencies_2", fields: [company_id, project_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_stage_dependencies_company_id_project_id_projects")
+  rel_3_project_stages ProjectStages @relation("R_stage_dependencies_3", fields: [company_id, project_id, stage_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_stage_dependencies_company_id_project_id_stag_c0e3051b4e")
+  rel_4_project_stages ProjectStages @relation("R_stage_dependencies_4", fields: [company_id, project_id, prerequisite_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_stage_dependencies_company_id_project_id_prer_d3978fabd1")
+
+  @@unique([company_id, id], map: "uq_stage_dependencies_company_id_id")
+  @@unique([company_id, project_id, id], map: "uq_stage_dependencies_company_id_project_id_id")
+  @@unique([company_id, project_id, stage_id, prerequisite_id], map: "uq_stage_dependencies_company_id_project_id_stag_294fd20ee5")
+  @@index([company_id, project_id, prerequisite_id], map: "ix_stage_dependencies_company_id_project_id_prerequisite_id")
+  @@map("stage_dependencies")
+  @@schema("solarwise")
+}
+
+model Tasks {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  project_id String @db.Uuid
+  stage_id String @db.Uuid
+  source_task_id String? @db.Uuid
+  code String
+  title String
+  description String?
+  category String
+  assigned_to String? @db.Uuid
+  status String @default("NOT_STARTED")
+  priority String @default("NORMAL")
+  due_date DateTime? @db.Date
+  planned_start_date DateTime? @db.Date
+  schedule_milestone Boolean @default(false)
+  schedule_note String @default("")
+  weight Decimal @default(1) @db.Decimal(18, 6)
+  mandatory Boolean @default(true)
+  requires_verification Boolean @default(true)
+  verified_by String? @db.Uuid
+  verified_at DateTime? @db.Timestamptz(6)
+  exclusion_reason String?
+  blocked_reason String?
+  row_version Int @default(1)
+  updated_at DateTime @default(now()) @db.Timestamptz(6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_tasks_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_tasks_company_id_companies")
+  rel_2_projects Projects @relation("R_tasks_2", fields: [company_id, project_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_tasks_company_id_project_id_projects")
+  rel_3_project_stages ProjectStages @relation("R_tasks_3", fields: [company_id, project_id, stage_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_tasks_company_id_project_id_stage_id_project_stages")
+  rel_4_template_tasks TemplateTasks? @relation("R_tasks_4", fields: [company_id, source_task_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_tasks_company_id_source_task_id_template_tasks")
+  rel_5_company_members CompanyMembers? @relation("R_tasks_5", fields: [company_id, assigned_to], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_tasks_company_id_assigned_to_company_members")
+  rel_6_company_members CompanyMembers? @relation("R_tasks_6", fields: [company_id, verified_by], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_tasks_company_id_verified_by_company_members")
+  back_task_dependencies_3 TaskDependencies[] @relation("R_task_dependencies_3")
+  back_task_dependencies_4 TaskDependencies[] @relation("R_task_dependencies_4")
+  back_task_history_3 TaskHistory[] @relation("R_task_history_3")
+  back_task_comments_3 TaskComments[] @relation("R_task_comments_3")
+  back_task_evidence_3 TaskEvidence[] @relation("R_task_evidence_3")
+  back_report_activities_5 ReportActivities[] @relation("R_report_activities_5")
+  back_project_issues_4 ProjectIssues[] @relation("R_project_issues_4")
+
+  @@unique([company_id, id], map: "uq_tasks_company_id_id")
+  @@unique([company_id, project_id, id], map: "uq_tasks_company_id_project_id_id")
+  @@unique([company_id, project_id, code], map: "uq_tasks_company_id_project_id_code")
+  @@index([company_id, project_id, status, due_date], map: "ix_tasks_company_id_project_id_status_due_date")
+  @@index([company_id, assigned_to, status, due_date], map: "ix_tasks_company_id_assigned_to_status_due_date")
+  @@index([company_id, project_id, stage_id], map: "ix_tasks_company_id_project_id_stage_id")
+  @@index([company_id, source_task_id], map: "ix_tasks_company_id_source_task_id")
+  @@index([company_id, verified_by], map: "ix_tasks_company_id_verified_by")
+  @@map("tasks")
+  @@schema("solarwise")
+}
+
+model TaskDependencies {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  project_id String @db.Uuid
+  task_id String @db.Uuid
+  prerequisite_id String @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_task_dependencies_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_task_dependencies_company_id_companies")
+  rel_2_projects Projects @relation("R_task_dependencies_2", fields: [company_id, project_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_task_dependencies_company_id_project_id_projects")
+  rel_3_tasks Tasks @relation("R_task_dependencies_3", fields: [company_id, project_id, task_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_task_dependencies_company_id_project_id_task_id_tasks")
+  rel_4_tasks Tasks @relation("R_task_dependencies_4", fields: [company_id, project_id, prerequisite_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_task_dependencies_company_id_project_id_prere_ef776b2953")
+
+  @@unique([company_id, id], map: "uq_task_dependencies_company_id_id")
+  @@unique([company_id, project_id, id], map: "uq_task_dependencies_company_id_project_id_id")
+  @@unique([company_id, project_id, task_id, prerequisite_id], map: "uq_task_dependencies_company_id_project_id_task__e7a7f1aef8")
+  @@index([company_id, project_id, prerequisite_id], map: "ix_task_dependencies_company_id_project_id_prerequisite_id")
+  @@map("task_dependencies")
+  @@schema("solarwise")
+}
+
+model TaskHistory {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  project_id String @db.Uuid
+  task_id String @db.Uuid
+  old_status String?
+  new_status String
+  actor_id String @db.Uuid
+  reason String?
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_task_history_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_task_history_company_id_companies")
+  rel_2_projects Projects @relation("R_task_history_2", fields: [company_id, project_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_task_history_company_id_project_id_projects")
+  rel_3_tasks Tasks @relation("R_task_history_3", fields: [company_id, project_id, task_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_task_history_company_id_project_id_task_id_tasks")
+  rel_4_company_members CompanyMembers @relation("R_task_history_4", fields: [company_id, actor_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_task_history_company_id_actor_id_company_members")
+
+  @@unique([company_id, id], map: "uq_task_history_company_id_id")
+  @@unique([company_id, project_id, id], map: "uq_task_history_company_id_project_id_id")
+  @@index([company_id, project_id, task_id, created_at], map: "ix_task_history_company_id_project_id_task_id_created_at")
+  @@index([company_id, actor_id], map: "ix_task_history_company_id_actor_id")
+  @@map("task_history")
+  @@schema("solarwise")
+}
+
+model StageHistory {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  project_id String @db.Uuid
+  stage_id String @db.Uuid
+  old_status String?
+  new_status String
+  actor_id String @db.Uuid
+  reason String?
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_stage_history_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_stage_history_company_id_companies")
+  rel_2_projects Projects @relation("R_stage_history_2", fields: [company_id, project_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_stage_history_company_id_project_id_projects")
+  rel_3_project_stages ProjectStages @relation("R_stage_history_3", fields: [company_id, project_id, stage_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_stage_history_company_id_project_id_stage_id__c518ffbaa4")
+  rel_4_company_members CompanyMembers @relation("R_stage_history_4", fields: [company_id, actor_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_stage_history_company_id_actor_id_company_members")
+
+  @@unique([company_id, id], map: "uq_stage_history_company_id_id")
+  @@unique([company_id, project_id, id], map: "uq_stage_history_company_id_project_id_id")
+  @@index([company_id, project_id, stage_id], map: "ix_stage_history_company_id_project_id_stage_id")
+  @@index([company_id, actor_id], map: "ix_stage_history_company_id_actor_id")
+  @@map("stage_history")
+  @@schema("solarwise")
+}
+
+model TaskComments {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  project_id String @db.Uuid
+  task_id String @db.Uuid
+  author_id String @db.Uuid
+  body String
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_task_comments_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_task_comments_company_id_companies")
+  rel_2_projects Projects @relation("R_task_comments_2", fields: [company_id, project_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_task_comments_company_id_project_id_projects")
+  rel_3_tasks Tasks @relation("R_task_comments_3", fields: [company_id, project_id, task_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_task_comments_company_id_project_id_task_id_tasks")
+  rel_4_company_members CompanyMembers @relation("R_task_comments_4", fields: [company_id, author_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_task_comments_company_id_author_id_company_members")
+
+  @@unique([company_id, id], map: "uq_task_comments_company_id_id")
+  @@unique([company_id, project_id, id], map: "uq_task_comments_company_id_project_id_id")
+  @@index([company_id, project_id, task_id], map: "ix_task_comments_company_id_project_id_task_id")
+  @@index([company_id, author_id], map: "ix_task_comments_company_id_author_id")
+  @@map("task_comments")
+  @@schema("solarwise")
+}
+
+model TaskEvidence {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  project_id String @db.Uuid
+  task_id String @db.Uuid
+  document_version_id String? @db.Uuid
+  photo_id String? @db.Uuid
+  added_by String @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_task_evidence_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_task_evidence_company_id_companies")
+  rel_2_projects Projects @relation("R_task_evidence_2", fields: [company_id, project_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_task_evidence_company_id_project_id_projects")
+  rel_3_tasks Tasks @relation("R_task_evidence_3", fields: [company_id, project_id, task_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_task_evidence_company_id_project_id_task_id_tasks")
+  rel_4_document_versions DocumentVersions? @relation("R_task_evidence_4", fields: [company_id, project_id, document_version_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_task_evidence_company_id_project_id_document__4f499c2c54")
+  rel_5_photos Photos? @relation("R_task_evidence_5", fields: [company_id, project_id, photo_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_task_evidence_company_id_project_id_photo_id_photos")
+  rel_6_company_members CompanyMembers @relation("R_task_evidence_6", fields: [company_id, added_by], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_task_evidence_company_id_added_by_company_members")
+
+  @@unique([company_id, id], map: "uq_task_evidence_company_id_id")
+  @@unique([company_id, project_id, id], map: "uq_task_evidence_company_id_project_id_id")
+  @@index([company_id, project_id, task_id], map: "ix_task_evidence_company_id_project_id_task_id")
+  @@index([company_id, project_id, document_version_id], map: "ix_task_evidence_company_id_project_id_document_version_id")
+  @@index([company_id, project_id, photo_id], map: "ix_task_evidence_company_id_project_id_photo_id")
+  @@index([company_id, added_by], map: "ix_task_evidence_company_id_added_by")
+  @@map("task_evidence")
+  @@schema("solarwise")
+}
+
+model StageGates {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  project_id String @db.Uuid
+  stage_id String @db.Uuid
+  source_gate_id String? @db.Uuid
+  gate_type String
+  title String
+  configuration Json @default("{}")
+  mandatory Boolean @default(true)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_stage_gates_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_stage_gates_company_id_companies")
+  rel_2_projects Projects @relation("R_stage_gates_2", fields: [company_id, project_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_stage_gates_company_id_project_id_projects")
+  rel_3_project_stages ProjectStages @relation("R_stage_gates_3", fields: [company_id, project_id, stage_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_stage_gates_company_id_project_id_stage_id_project_stages")
+  rel_4_template_gates TemplateGates? @relation("R_stage_gates_4", fields: [company_id, source_gate_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_stage_gates_company_id_source_gate_id_template_gates")
+  back_gate_evaluations_3 GateEvaluations[] @relation("R_gate_evaluations_3")
+
+  @@unique([company_id, id], map: "uq_stage_gates_company_id_id")
+  @@unique([company_id, project_id, id], map: "uq_stage_gates_company_id_project_id_id")
+  @@index([company_id, project_id, stage_id], map: "ix_stage_gates_company_id_project_id_stage_id")
+  @@index([company_id, source_gate_id], map: "ix_stage_gates_company_id_source_gate_id")
+  @@map("stage_gates")
+  @@schema("solarwise")
+}
+
+model GateEvaluations {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  project_id String @db.Uuid
+  gate_id String @db.Uuid
+  outcome String
+  evaluated_by String? @db.Uuid
+  evaluated_at DateTime @default(now()) @db.Timestamptz(6)
+  evidence Json @default("{}")
+  reason String?
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_gate_evaluations_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_gate_evaluations_company_id_companies")
+  rel_2_projects Projects @relation("R_gate_evaluations_2", fields: [company_id, project_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_gate_evaluations_company_id_project_id_projects")
+  rel_3_stage_gates StageGates @relation("R_gate_evaluations_3", fields: [company_id, project_id, gate_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_gate_evaluations_company_id_project_id_gate_i_a6ad97bf95")
+  rel_4_company_members CompanyMembers? @relation("R_gate_evaluations_4", fields: [company_id, evaluated_by], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_gate_evaluations_company_id_evaluated_by_company_members")
+
+  @@unique([company_id, id], map: "uq_gate_evaluations_company_id_id")
+  @@unique([company_id, project_id, id], map: "uq_gate_evaluations_company_id_project_id_id")
+  @@index([company_id, project_id, gate_id], map: "ix_gate_evaluations_company_id_project_id_gate_id")
+  @@index([company_id, evaluated_by], map: "ix_gate_evaluations_company_id_evaluated_by")
+  @@map("gate_evaluations")
+  @@schema("solarwise")
+}
+
+model EquipmentCatalog {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  category String
+  manufacturer String
+  model String
+  revision_no Int @default(1)
+  specifications Json @default("{}")
+  archived_at DateTime? @db.Timestamptz(6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_equipment_catalog_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_equipment_catalog_company_id_companies")
+  back_pv_module_specs_2 PvModuleSpecs? @relation("R_pv_module_specs_2")
+  back_inverter_specs_2 InverterSpecs? @relation("R_inverter_specs_2")
+  back_battery_specs_2 BatterySpecs? @relation("R_battery_specs_2")
+  back_project_equipment_4 ProjectEquipment[] @relation("R_project_equipment_4")
+  back_materials_2 Materials[] @relation("R_materials_2")
+
+  @@unique([company_id, id], map: "uq_equipment_catalog_company_id_id")
+  @@unique([company_id, category, manufacturer, model, revision_no], map: "uq_equipment_catalog_company_id_category_manufac_bac3460944")
+  @@map("equipment_catalog")
+  @@schema("solarwise")
+}
+
+model PvModuleSpecs {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  equipment_id String @db.Uuid
+  rated_power_w Decimal @db.Decimal(18, 6)
+  voc_v Decimal @db.Decimal(18, 6)
+  isc_a Decimal @db.Decimal(18, 6)
+  vmp_v Decimal @db.Decimal(18, 6)
+  imp_a Decimal @db.Decimal(18, 6)
+  temperature_coefficients Json @default("{}")
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_pv_module_specs_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_pv_module_specs_company_id_companies")
+  rel_2_equipment_catalog EquipmentCatalog @relation("R_pv_module_specs_2", fields: [company_id, equipment_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_pv_module_specs_company_id_equipment_id_equipment_catalog")
+
+  @@unique([company_id, id], map: "uq_pv_module_specs_company_id_id")
+  @@unique([company_id, equipment_id], map: "uq_pv_module_specs_company_id_equipment_id")
+  @@map("pv_module_specs")
+  @@schema("solarwise")
+}
+
+model InverterSpecs {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  equipment_id String @db.Uuid
+  rated_power_kw Decimal @db.Decimal(18, 6)
+  max_dc_voltage_v Decimal @db.Decimal(18, 6)
+  mppt_count Int
+  electrical_limits Json @default("{}")
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_inverter_specs_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_inverter_specs_company_id_companies")
+  rel_2_equipment_catalog EquipmentCatalog @relation("R_inverter_specs_2", fields: [company_id, equipment_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_inverter_specs_company_id_equipment_id_equipment_catalog")
+
+  @@unique([company_id, id], map: "uq_inverter_specs_company_id_id")
+  @@unique([company_id, equipment_id], map: "uq_inverter_specs_company_id_equipment_id")
+  @@map("inverter_specs")
+  @@schema("solarwise")
+}
+
+model BatterySpecs {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  equipment_id String @db.Uuid
+  chemistry String
+  nominal_voltage_v Decimal @db.Decimal(18, 6)
+  capacity_kwh Decimal @db.Decimal(18, 6)
+  specifications Json @default("{}")
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_battery_specs_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_battery_specs_company_id_companies")
+  rel_2_equipment_catalog EquipmentCatalog @relation("R_battery_specs_2", fields: [company_id, equipment_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_battery_specs_company_id_equipment_id_equipment_catalog")
+
+  @@unique([company_id, id], map: "uq_battery_specs_company_id_id")
+  @@unique([company_id, equipment_id], map: "uq_battery_specs_company_id_equipment_id")
+  @@map("battery_specs")
+  @@schema("solarwise")
+}
+
+model DesignRevisions {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  project_id String @db.Uuid
+  version_no Int
+  source String @default("MANUAL")
+  status String @default("DRAFT")
+  dc_capacity_kwp Decimal? @db.Decimal(18, 6)
+  ac_capacity_kw Decimal? @db.Decimal(18, 6)
+  mounting_type String?
+  grid_connection Json @default("{}")
+  notes String?
+  created_by String @db.Uuid
+  approved_by String? @db.Uuid
+  approved_at DateTime? @db.Timestamptz(6)
+  supersedes_id String? @db.Uuid
+  row_version Int @default(1)
+  updated_at DateTime @default(now()) @db.Timestamptz(6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_design_revisions_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_design_revisions_company_id_companies")
+  rel_2_projects Projects @relation("R_design_revisions_2", fields: [company_id, project_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_design_revisions_company_id_project_id_projects")
+  rel_3_company_members CompanyMembers @relation("R_design_revisions_3", fields: [company_id, created_by], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_design_revisions_company_id_created_by_company_members")
+  rel_4_company_members CompanyMembers? @relation("R_design_revisions_4", fields: [company_id, approved_by], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_design_revisions_company_id_approved_by_company_members")
+  rel_5_design_revisions DesignRevisions? @relation("R_design_revisions_5", fields: [company_id, project_id, supersedes_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_design_revisions_company_id_project_id_supers_a0113fff0c")
+  sld_revisions SingleLineDiagrams[] @relation("SLD_source")
+  back_design_revisions_5 DesignRevisions[] @relation("R_design_revisions_5")
+  back_project_equipment_3 ProjectEquipment[] @relation("R_project_equipment_3")
+  back_mppt_inputs_3 MpptInputs[] @relation("R_mppt_inputs_3")
+  back_pv_strings_3 PvStrings[] @relation("R_pv_strings_3")
+  back_cable_routes_3 CableRoutes[] @relation("R_cable_routes_3")
+  back_boq_revisions_3 BoqRevisions[] @relation("R_boq_revisions_3")
+  back_test_packages_3 TestPackages[] @relation("R_test_packages_3")
+  back_test_requirements_5 TestRequirements[] @relation("R_test_requirements_5")
+  back_integration_imports_4 IntegrationImports[] @relation("R_integration_imports_4")
+
+  @@unique([company_id, id], map: "uq_design_revisions_company_id_id")
+  @@unique([company_id, project_id, id], map: "uq_design_revisions_company_id_project_id_id")
+  @@unique([company_id, project_id, version_no], map: "uq_design_revisions_company_id_project_id_version_no")
+  @@index([company_id, created_by], map: "ix_design_revisions_company_id_created_by")
+  @@index([company_id, approved_by], map: "ix_design_revisions_company_id_approved_by")
+  @@index([company_id, project_id, supersedes_id], map: "ix_design_revisions_company_id_project_id_supersedes_id")
+  @@map("design_revisions")
+  @@schema("solarwise")
+}
+
+model ProjectEquipment {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  project_id String @db.Uuid
+  design_revision_id String @db.Uuid
+  equipment_id String? @db.Uuid
+  equipment_type String
+  label String
+  quantity Decimal @default(1) @db.Decimal(18, 6)
+  spec_snapshot Json @default("{}")
+  override_reason String?
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_project_equipment_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_project_equipment_company_id_companies")
+  rel_2_projects Projects @relation("R_project_equipment_2", fields: [company_id, project_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_project_equipment_company_id_project_id_projects")
+  rel_3_design_revisions DesignRevisions @relation("R_project_equipment_3", fields: [company_id, project_id, design_revision_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_project_equipment_company_id_project_id_desig_452e87b8a9")
+  rel_4_equipment_catalog EquipmentCatalog? @relation("R_project_equipment_4", fields: [company_id, equipment_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_project_equipment_company_id_equipment_id_equ_c64e586c82")
+  back_mppt_inputs_4 MpptInputs[] @relation("R_mppt_inputs_4")
+  back_pv_strings_5 PvStrings[] @relation("R_pv_strings_5")
+  back_test_requirements_6 TestRequirements[] @relation("R_test_requirements_6")
+
+  @@unique([company_id, id], map: "uq_project_equipment_company_id_id")
+  @@unique([company_id, project_id, id], map: "uq_project_equipment_company_id_project_id_id")
+  @@unique([company_id, project_id, design_revision_id, label], map: "uq_project_equipment_company_id_project_id_desig_9c0d665cbb")
+  @@unique([company_id, project_id, design_revision_id, id], map: "uq_project_equipment_company_id_project_id_desig_a4fcff535f")
+  @@index([company_id, equipment_id], map: "ix_project_equipment_company_id_equipment_id")
+  @@map("project_equipment")
+  @@schema("solarwise")
+}
+
+model MpptInputs {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  project_id String @db.Uuid
+  design_revision_id String @db.Uuid
+  inverter_equipment_id String @db.Uuid
+  mppt_no Int
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_mppt_inputs_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_mppt_inputs_company_id_companies")
+  rel_2_projects Projects @relation("R_mppt_inputs_2", fields: [company_id, project_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_mppt_inputs_company_id_project_id_projects")
+  rel_3_design_revisions DesignRevisions @relation("R_mppt_inputs_3", fields: [company_id, project_id, design_revision_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_mppt_inputs_company_id_project_id_design_revi_6cc33de418")
+  rel_4_project_equipment ProjectEquipment @relation("R_mppt_inputs_4", fields: [company_id, project_id, design_revision_id, inverter_equipment_id], references: [company_id, project_id, design_revision_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_mppt_inputs_company_id_project_id_design_revi_7ab3106911")
+  back_pv_strings_4 PvStrings[] @relation("R_pv_strings_4")
+
+  @@unique([company_id, id], map: "uq_mppt_inputs_company_id_id")
+  @@unique([company_id, project_id, id], map: "uq_mppt_inputs_company_id_project_id_id")
+  @@unique([company_id, project_id, design_revision_id, inverter_equipment_id, mppt_no], map: "uq_mppt_inputs_company_id_project_id_design_revi_a3a3b8f45f")
+  @@unique([company_id, project_id, design_revision_id, id], map: "uq_mppt_inputs_company_id_project_id_design_revision_id_id")
+  @@map("mppt_inputs")
+  @@schema("solarwise")
+}
+
+model PvStrings {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  project_id String @db.Uuid
+  design_revision_id String @db.Uuid
+  mppt_id String @db.Uuid
+  module_equipment_id String @db.Uuid
+  string_no Int
+  module_count Int
+  notes String?
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_pv_strings_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_pv_strings_company_id_companies")
+  rel_2_projects Projects @relation("R_pv_strings_2", fields: [company_id, project_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_pv_strings_company_id_project_id_projects")
+  rel_3_design_revisions DesignRevisions @relation("R_pv_strings_3", fields: [company_id, project_id, design_revision_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_pv_strings_company_id_project_id_design_revis_b4315b953d")
+  rel_4_mppt_inputs MpptInputs @relation("R_pv_strings_4", fields: [company_id, project_id, design_revision_id, mppt_id], references: [company_id, project_id, design_revision_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_pv_strings_company_id_project_id_design_revis_238c43b8e7")
+  rel_5_project_equipment ProjectEquipment @relation("R_pv_strings_5", fields: [company_id, project_id, design_revision_id, module_equipment_id], references: [company_id, project_id, design_revision_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_pv_strings_company_id_project_id_design_revis_3d2f5e3789")
+  back_test_requirements_7 TestRequirements[] @relation("R_test_requirements_7")
+
+  @@unique([company_id, id], map: "uq_pv_strings_company_id_id")
+  @@unique([company_id, project_id, id], map: "uq_pv_strings_company_id_project_id_id")
+  @@unique([company_id, project_id, design_revision_id, mppt_id, string_no], map: "uq_pv_strings_company_id_project_id_design_revis_5a4df18773")
+  @@unique([company_id, project_id, design_revision_id, id], map: "uq_pv_strings_company_id_project_id_design_revision_id_id")
+  @@index([company_id, project_id, design_revision_id, module_equipment_id], map: "ix_pv_strings_company_id_project_id_design_revis_993d27f22a")
+  @@map("pv_strings")
+  @@schema("solarwise")
+}
+
+model CableRoutes {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  project_id String @db.Uuid
+  design_revision_id String @db.Uuid
+  site_id String? @db.Uuid
+  source String
+  destination String
+  cable_type String
+  cross_section_mm2 Decimal @db.Decimal(18, 6)
+  length_m Decimal @db.Decimal(18, 6)
+  notes String?
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_cable_routes_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_cable_routes_company_id_companies")
+  rel_2_projects Projects @relation("R_cable_routes_2", fields: [company_id, project_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_cable_routes_company_id_project_id_projects")
+  rel_3_design_revisions DesignRevisions @relation("R_cable_routes_3", fields: [company_id, project_id, design_revision_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_cable_routes_company_id_project_id_design_rev_2e9264f38b")
+  rel_4_project_sites ProjectSites? @relation("R_cable_routes_4", fields: [company_id, project_id, site_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_cable_routes_company_id_project_id_site_id_project_sites")
+
+  @@unique([company_id, id], map: "uq_cable_routes_company_id_id")
+  @@unique([company_id, project_id, id], map: "uq_cable_routes_company_id_project_id_id")
+  @@index([company_id, project_id, design_revision_id], map: "ix_cable_routes_company_id_project_id_design_revision_id")
+  @@index([company_id, project_id, site_id], map: "ix_cable_routes_company_id_project_id_site_id")
+  @@map("cable_routes")
+  @@schema("solarwise")
+}
+
+model Inspections {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  project_id String @db.Uuid
+  site_id String @db.Uuid
+  inspection_type String
+  version_no Int @default(1)
+  status String @default("DRAFT")
+  inspected_by String @db.Uuid
+  inspected_at DateTime? @db.Timestamptz(6)
+  reviewed_by String? @db.Uuid
+  reviewed_at DateTime? @db.Timestamptz(6)
+  notes String?
+  supersedes_id String? @db.Uuid
+  row_version Int @default(1)
+  updated_at DateTime @default(now()) @db.Timestamptz(6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_inspections_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_inspections_company_id_companies")
+  rel_2_projects Projects @relation("R_inspections_2", fields: [company_id, project_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_inspections_company_id_project_id_projects")
+  rel_3_project_sites ProjectSites @relation("R_inspections_3", fields: [company_id, project_id, site_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_inspections_company_id_project_id_site_id_project_sites")
+  rel_4_company_members CompanyMembers @relation("R_inspections_4", fields: [company_id, inspected_by], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_inspections_company_id_inspected_by_company_members")
+  rel_5_company_members CompanyMembers? @relation("R_inspections_5", fields: [company_id, reviewed_by], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_inspections_company_id_reviewed_by_company_members")
+  rel_6_inspections Inspections? @relation("R_inspections_6", fields: [company_id, project_id, supersedes_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_inspections_company_id_project_id_supersedes__0053a6df9f")
+  back_inspections_6 Inspections[] @relation("R_inspections_6")
+  back_roof_inspections_3 RoofInspections? @relation("R_roof_inspections_3")
+  back_electrical_inspections_3 ElectricalInspections? @relation("R_electrical_inspections_3")
+  back_inspection_evidence_3 InspectionEvidence[] @relation("R_inspection_evidence_3")
+
+  @@unique([company_id, id], map: "uq_inspections_company_id_id")
+  @@unique([company_id, project_id, id], map: "uq_inspections_company_id_project_id_id")
+  @@unique([company_id, project_id, site_id, inspection_type, version_no], map: "uq_inspections_company_id_project_id_site_id_ins_86673e3e61")
+  @@index([company_id, inspected_by], map: "ix_inspections_company_id_inspected_by")
+  @@index([company_id, reviewed_by], map: "ix_inspections_company_id_reviewed_by")
+  @@index([company_id, project_id, supersedes_id], map: "ix_inspections_company_id_project_id_supersedes_id")
+  @@map("inspections")
+  @@schema("solarwise")
+}
+
+model RoofInspections {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  project_id String @db.Uuid
+  inspection_id String @db.Uuid
+  roof_type String?
+  condition String?
+  length_m Decimal? @db.Decimal(18, 6)
+  width_m Decimal? @db.Decimal(18, 6)
+  usable_area_m2 Decimal? @db.Decimal(18, 6)
+  tilt_deg Decimal? @db.Decimal(18, 6)
+  orientation_deg Decimal? @db.Decimal(18, 6)
+  shading String?
+  access_safety String?
+  structural_suitability String?
+  obstacles Json @default("{}")
+  extra Json @default("{}")
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_roof_inspections_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_roof_inspections_company_id_companies")
+  rel_2_projects Projects @relation("R_roof_inspections_2", fields: [company_id, project_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_roof_inspections_company_id_project_id_projects")
+  rel_3_inspections Inspections @relation("R_roof_inspections_3", fields: [company_id, project_id, inspection_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_roof_inspections_company_id_project_id_inspec_31cf41ed33")
+
+  @@unique([company_id, id], map: "uq_roof_inspections_company_id_id")
+  @@unique([company_id, project_id, id], map: "uq_roof_inspections_company_id_project_id_id")
+  @@unique([company_id, project_id, inspection_id], map: "uq_roof_inspections_company_id_project_id_inspection_id")
+  @@map("roof_inspections")
+  @@schema("solarwise")
+}
+
+model ElectricalInspections {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  project_id String @db.Uuid
+  inspection_id String @db.Uuid
+  mdb_details Json @default("{}")
+  meter_db_details Json @default("{}")
+  breaker_rating_a Decimal? @db.Decimal(18, 6)
+  breaker_poles Int?
+  spare_capacity_a Decimal? @db.Decimal(18, 6)
+  earthing String?
+  solar_db_location String?
+  inverter_location String?
+  infrastructure Json @default("{}")
+  cable_route_notes String?
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_electrical_inspections_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_electrical_inspections_company_id_companies")
+  rel_2_projects Projects @relation("R_electrical_inspections_2", fields: [company_id, project_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_electrical_inspections_company_id_project_id_projects")
+  rel_3_inspections Inspections @relation("R_electrical_inspections_3", fields: [company_id, project_id, inspection_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_electrical_inspections_company_id_project_id__a142038cee")
+
+  @@unique([company_id, id], map: "uq_electrical_inspections_company_id_id")
+  @@unique([company_id, project_id, id], map: "uq_electrical_inspections_company_id_project_id_id")
+  @@unique([company_id, project_id, inspection_id], map: "uq_electrical_inspections_company_id_project_id__a990ca5e7a")
+  @@map("electrical_inspections")
+  @@schema("solarwise")
+}
+
+model InspectionEvidence {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  project_id String @db.Uuid
+  inspection_id String @db.Uuid
+  document_version_id String? @db.Uuid
+  photo_id String? @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_inspection_evidence_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_inspection_evidence_company_id_companies")
+  rel_2_projects Projects @relation("R_inspection_evidence_2", fields: [company_id, project_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_inspection_evidence_company_id_project_id_projects")
+  rel_3_inspections Inspections @relation("R_inspection_evidence_3", fields: [company_id, project_id, inspection_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_inspection_evidence_company_id_project_id_ins_0e7d360153")
+  rel_4_document_versions DocumentVersions? @relation("R_inspection_evidence_4", fields: [company_id, project_id, document_version_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_inspection_evidence_company_id_project_id_doc_e746f24278")
+  rel_5_photos Photos? @relation("R_inspection_evidence_5", fields: [company_id, project_id, photo_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_inspection_evidence_company_id_project_id_photo_id_photos")
+
+  @@unique([company_id, id], map: "uq_inspection_evidence_company_id_id")
+  @@unique([company_id, project_id, id], map: "uq_inspection_evidence_company_id_project_id_id")
+  @@index([company_id, project_id, inspection_id], map: "ix_inspection_evidence_company_id_project_id_inspection_id")
+  @@index([company_id, project_id, document_version_id], map: "ix_inspection_evidence_company_id_project_id_doc_e132122eab")
+  @@index([company_id, project_id, photo_id], map: "ix_inspection_evidence_company_id_project_id_photo_id")
+  @@map("inspection_evidence")
+  @@schema("solarwise")
+}
+
+model Materials {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  code String
+  name String
+  category String
+  manufacturer String?
+  model String?
+  unit String
+  specifications Json @default("{}")
+  active Boolean @default(true)
+  equipment_id String? @db.Uuid
+  row_version Int @default(1)
+  updated_at DateTime @default(now()) @db.Timestamptz(6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_materials_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_materials_company_id_companies")
+  rel_2_equipment_catalog EquipmentCatalog? @relation("R_materials_2", fields: [company_id, equipment_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_materials_company_id_equipment_id_equipment_catalog")
+  back_boq_lines_3 BoqLines[] @relation("R_boq_lines_3")
+  back_stock_positions_3 StockPositions[] @relation("R_stock_positions_3")
+  back_purchase_order_items_3 PurchaseOrderItems[] @relation("R_purchase_order_items_3")
+  back_goods_receipt_items_4 GoodsReceiptItems[] @relation("R_goods_receipt_items_4")
+  back_stock_reservations_4 StockReservations[] @relation("R_stock_reservations_4")
+  back_material_issue_items_4 MaterialIssueItems[] @relation("R_material_issue_items_4")
+  back_stock_movement_lines_3 StockMovementLines[] @relation("R_stock_movement_lines_3")
+  back_report_material_usage_4 ReportMaterialUsage[] @relation("R_report_material_usage_4")
+
+  @@unique([company_id, id], map: "uq_materials_company_id_id")
+  @@unique([company_id, code], map: "uq_materials_company_id_code")
+  @@index([company_id, category, active], map: "ix_materials_company_id_category_active")
+  @@index([company_id, equipment_id], map: "ix_materials_company_id_equipment_id")
+  @@map("materials")
+  @@schema("solarwise")
+}
+
+model Suppliers {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  name String
+  email String?
+  phone String?
+  address String?
+  active Boolean @default(true)
+  row_version Int @default(1)
+  updated_at DateTime @default(now()) @db.Timestamptz(6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_suppliers_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_suppliers_company_id_companies")
+  back_purchase_orders_2 PurchaseOrders[] @relation("R_purchase_orders_2")
+
+  @@unique([company_id, id], map: "uq_suppliers_company_id_id")
+  @@map("suppliers")
+  @@schema("solarwise")
+}
+
+model BoqRevisions {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  project_id String @db.Uuid
+  version_no Int
+  design_revision_id String? @db.Uuid
+  status String @default("DRAFT")
+  created_by String @db.Uuid
+  approved_by String? @db.Uuid
+  approved_at DateTime? @db.Timestamptz(6)
+  row_version Int @default(1)
+  updated_at DateTime @default(now()) @db.Timestamptz(6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_boq_revisions_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_boq_revisions_company_id_companies")
+  rel_2_projects Projects @relation("R_boq_revisions_2", fields: [company_id, project_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_boq_revisions_company_id_project_id_projects")
+  rel_3_design_revisions DesignRevisions? @relation("R_boq_revisions_3", fields: [company_id, project_id, design_revision_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_boq_revisions_company_id_project_id_design_re_bb5f1443da")
+  rel_4_company_members CompanyMembers @relation("R_boq_revisions_4", fields: [company_id, created_by], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_boq_revisions_company_id_created_by_company_members")
+  rel_5_company_members CompanyMembers? @relation("R_boq_revisions_5", fields: [company_id, approved_by], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_boq_revisions_company_id_approved_by_company_members")
+  back_boq_items_3 BoqItems[] @relation("R_boq_items_3")
+
+  @@unique([company_id, id], map: "uq_boq_revisions_company_id_id")
+  @@unique([company_id, project_id, id], map: "uq_boq_revisions_company_id_project_id_id")
+  @@unique([company_id, project_id, version_no], map: "uq_boq_revisions_company_id_project_id_version_no")
+  @@index([company_id, project_id, design_revision_id], map: "ix_boq_revisions_company_id_project_id_design_revision_id")
+  @@index([company_id, created_by], map: "ix_boq_revisions_company_id_created_by")
+  @@index([company_id, approved_by], map: "ix_boq_revisions_company_id_approved_by")
+  @@map("boq_revisions")
+  @@schema("solarwise")
+}
+
+model BoqLines {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  project_id String @db.Uuid
+  code String
+  material_id String @db.Uuid
+  description String?
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_boq_lines_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_boq_lines_company_id_companies")
+  rel_2_projects Projects @relation("R_boq_lines_2", fields: [company_id, project_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_boq_lines_company_id_project_id_projects")
+  rel_3_materials Materials @relation("R_boq_lines_3", fields: [company_id, material_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_boq_lines_company_id_material_id_materials")
+  back_boq_items_4 BoqItems[] @relation("R_boq_items_4")
+  back_purchase_order_items_5 PurchaseOrderItems[] @relation("R_purchase_order_items_5")
+  back_stock_reservations_5 StockReservations[] @relation("R_stock_reservations_5")
+  back_material_issue_items_5 MaterialIssueItems[] @relation("R_material_issue_items_5")
+  back_stock_movement_lines_7 StockMovementLines[] @relation("R_stock_movement_lines_7")
+
+  @@unique([company_id, id], map: "uq_boq_lines_company_id_id")
+  @@unique([company_id, project_id, id], map: "uq_boq_lines_company_id_project_id_id")
+  @@unique([company_id, project_id, code], map: "uq_boq_lines_company_id_project_id_code")
+  @@index([company_id, material_id], map: "ix_boq_lines_company_id_material_id")
+  @@map("boq_lines")
+  @@schema("solarwise")
+}
+
+model BoqItems {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  project_id String @db.Uuid
+  boq_revision_id String @db.Uuid
+  boq_line_id String @db.Uuid
+  required_qty Decimal @db.Decimal(18, 6)
+  approved_qty Decimal? @db.Decimal(18, 6)
+  unit_cost Decimal? @db.Decimal(18, 4)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_boq_items_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_boq_items_company_id_companies")
+  rel_2_projects Projects @relation("R_boq_items_2", fields: [company_id, project_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_boq_items_company_id_project_id_projects")
+  rel_3_boq_revisions BoqRevisions @relation("R_boq_items_3", fields: [company_id, project_id, boq_revision_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_boq_items_company_id_project_id_boq_revision__40403ca6a7")
+  rel_4_boq_lines BoqLines @relation("R_boq_items_4", fields: [company_id, project_id, boq_line_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_boq_items_company_id_project_id_boq_line_id_boq_lines")
+
+  @@unique([company_id, id], map: "uq_boq_items_company_id_id")
+  @@unique([company_id, project_id, id], map: "uq_boq_items_company_id_project_id_id")
+  @@unique([company_id, project_id, boq_revision_id, boq_line_id], map: "uq_boq_items_company_id_project_id_boq_revision__01d564bb25")
+  @@index([company_id, project_id, boq_line_id], map: "ix_boq_items_company_id_project_id_boq_line_id")
+  @@map("boq_items")
+  @@schema("solarwise")
+}
+
+model StockLocations {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  name String
+  scope String
+  project_id String? @db.Uuid
+  site_id String? @db.Uuid
+  address String?
+  active Boolean @default(true)
+  row_version Int @default(1)
+  updated_at DateTime @default(now()) @db.Timestamptz(6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_stock_locations_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_stock_locations_company_id_companies")
+  rel_2_projects Projects? @relation("R_stock_locations_2", fields: [company_id, project_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_stock_locations_company_id_project_id_projects")
+  rel_3_project_sites ProjectSites? @relation("R_stock_locations_3", fields: [company_id, project_id, site_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_stock_locations_company_id_project_id_site_id_28a3f0e780")
+  back_stock_positions_2 StockPositions[] @relation("R_stock_positions_2")
+  back_goods_receipt_items_5 GoodsReceiptItems[] @relation("R_goods_receipt_items_5")
+  back_stock_reservations_3 StockReservations[] @relation("R_stock_reservations_3")
+  back_material_issues_3 MaterialIssues[] @relation("R_material_issues_3")
+  back_material_issues_4 MaterialIssues[] @relation("R_material_issues_4")
+  back_stock_movement_lines_4 StockMovementLines[] @relation("R_stock_movement_lines_4")
+  back_stock_movement_lines_5 StockMovementLines[] @relation("R_stock_movement_lines_5")
+
+  @@unique([company_id, id], map: "uq_stock_locations_company_id_id")
+  @@unique([company_id, name], map: "uq_stock_locations_company_id_name")
+  @@index([company_id, project_id, active], map: "ix_stock_locations_company_id_project_id_active")
+  @@index([company_id, project_id, site_id], map: "ix_stock_locations_company_id_project_id_site_id")
+  @@map("stock_locations")
+  @@schema("solarwise")
+}
+
+model StockPositions {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  location_id String @db.Uuid
+  material_id String @db.Uuid
+  on_hand_qty Decimal @default(0) @db.Decimal(18, 6)
+  reserved_qty Decimal @default(0) @db.Decimal(18, 6)
+  row_version Int @default(1)
+  updated_at DateTime @default(now()) @db.Timestamptz(6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_stock_positions_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_stock_positions_company_id_companies")
+  rel_2_stock_locations StockLocations @relation("R_stock_positions_2", fields: [company_id, location_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_stock_positions_company_id_location_id_stock_locations")
+  rel_3_materials Materials @relation("R_stock_positions_3", fields: [company_id, material_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_stock_positions_company_id_material_id_materials")
+
+  @@unique([company_id, id], map: "uq_stock_positions_company_id_id")
+  @@unique([company_id, location_id, material_id], map: "uq_stock_positions_company_id_location_id_material_id")
+  @@index([company_id, material_id], map: "ix_stock_positions_company_id_material_id")
+  @@map("stock_positions")
+  @@schema("solarwise")
+}
+
+model PurchaseOrders {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  supplier_id String @db.Uuid
+  reference String
+  currency String
+  status String @default("DRAFT")
+  ordered_at DateTime? @db.Timestamptz(6)
+  created_by String @db.Uuid
+  row_version Int @default(1)
+  updated_at DateTime @default(now()) @db.Timestamptz(6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_purchase_orders_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_purchase_orders_company_id_companies")
+  rel_2_suppliers Suppliers @relation("R_purchase_orders_2", fields: [company_id, supplier_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_purchase_orders_company_id_supplier_id_suppliers")
+  rel_3_company_members CompanyMembers @relation("R_purchase_orders_3", fields: [company_id, created_by], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_purchase_orders_company_id_created_by_company_members")
+  back_purchase_order_items_2 PurchaseOrderItems[] @relation("R_purchase_order_items_2")
+  back_goods_receipts_2 GoodsReceipts[] @relation("R_goods_receipts_2")
+
+  @@unique([company_id, id], map: "uq_purchase_orders_company_id_id")
+  @@unique([company_id, reference], map: "uq_purchase_orders_company_id_reference")
+  @@index([company_id, supplier_id], map: "ix_purchase_orders_company_id_supplier_id")
+  @@index([company_id, created_by], map: "ix_purchase_orders_company_id_created_by")
+  @@map("purchase_orders")
+  @@schema("solarwise")
+}
+
+model PurchaseOrderItems {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  purchase_order_id String @db.Uuid
+  material_id String @db.Uuid
+  project_id String? @db.Uuid
+  boq_line_id String? @db.Uuid
+  ordered_qty Decimal @db.Decimal(18, 6)
+  unit_cost Decimal? @db.Decimal(18, 4)
+  line_no Int
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_purchase_order_items_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_purchase_order_items_company_id_companies")
+  rel_2_purchase_orders PurchaseOrders @relation("R_purchase_order_items_2", fields: [company_id, purchase_order_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_purchase_order_items_company_id_purchase_orde_9c8cf745f7")
+  rel_3_materials Materials @relation("R_purchase_order_items_3", fields: [company_id, material_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_purchase_order_items_company_id_material_id_materials")
+  rel_4_projects Projects? @relation("R_purchase_order_items_4", fields: [company_id, project_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_purchase_order_items_company_id_project_id_projects")
+  rel_5_boq_lines BoqLines? @relation("R_purchase_order_items_5", fields: [company_id, project_id, boq_line_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_purchase_order_items_company_id_project_id_bo_62930a8da2")
+  back_goods_receipt_items_3 GoodsReceiptItems[] @relation("R_goods_receipt_items_3")
+
+  @@unique([company_id, id], map: "uq_purchase_order_items_company_id_id")
+  @@unique([company_id, purchase_order_id, line_no], map: "uq_purchase_order_items_company_id_purchase_order_id_line_no")
+  @@index([company_id, material_id], map: "ix_purchase_order_items_company_id_material_id")
+  @@index([company_id, project_id], map: "ix_purchase_order_items_company_id_project_id")
+  @@index([company_id, project_id, boq_line_id], map: "ix_purchase_order_items_company_id_project_id_boq_line_id")
+  @@map("purchase_order_items")
+  @@schema("solarwise")
+}
+
+model GoodsReceipts {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  purchase_order_id String? @db.Uuid
+  reference String
+  supplier_delivery_reference String?
+  received_at DateTime? @db.Timestamptz(6)
+  status String @default("DRAFT")
+  created_by String @db.Uuid
+  row_version Int @default(1)
+  updated_at DateTime @default(now()) @db.Timestamptz(6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_goods_receipts_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_goods_receipts_company_id_companies")
+  rel_2_purchase_orders PurchaseOrders? @relation("R_goods_receipts_2", fields: [company_id, purchase_order_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_goods_receipts_company_id_purchase_order_id_p_9b2cc62ca6")
+  rel_3_company_members CompanyMembers @relation("R_goods_receipts_3", fields: [company_id, created_by], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_goods_receipts_company_id_created_by_company_members")
+  back_goods_receipt_items_2 GoodsReceiptItems[] @relation("R_goods_receipt_items_2")
+
+  @@unique([company_id, id], map: "uq_goods_receipts_company_id_id")
+  @@unique([company_id, reference], map: "uq_goods_receipts_company_id_reference")
+  @@index([company_id, purchase_order_id], map: "ix_goods_receipts_company_id_purchase_order_id")
+  @@index([company_id, created_by], map: "ix_goods_receipts_company_id_created_by")
+  @@map("goods_receipts")
+  @@schema("solarwise")
+}
+
+model GoodsReceiptItems {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  receipt_id String @db.Uuid
+  purchase_order_item_id String? @db.Uuid
+  material_id String @db.Uuid
+  location_id String @db.Uuid
+  quantity Decimal @db.Decimal(18, 6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_goods_receipt_items_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_goods_receipt_items_company_id_companies")
+  rel_2_goods_receipts GoodsReceipts @relation("R_goods_receipt_items_2", fields: [company_id, receipt_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_goods_receipt_items_company_id_receipt_id_goods_receipts")
+  rel_3_purchase_order_items PurchaseOrderItems? @relation("R_goods_receipt_items_3", fields: [company_id, purchase_order_item_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_goods_receipt_items_company_id_purchase_order_fa8d920697")
+  rel_4_materials Materials @relation("R_goods_receipt_items_4", fields: [company_id, material_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_goods_receipt_items_company_id_material_id_materials")
+  rel_5_stock_locations StockLocations @relation("R_goods_receipt_items_5", fields: [company_id, location_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_goods_receipt_items_company_id_location_id_st_6ccf8a35cf")
+  back_stock_movement_lines_8 StockMovementLines[] @relation("R_stock_movement_lines_8")
+
+  @@unique([company_id, id], map: "uq_goods_receipt_items_company_id_id")
+  @@index([company_id, receipt_id], map: "ix_goods_receipt_items_company_id_receipt_id")
+  @@index([company_id, purchase_order_item_id], map: "ix_goods_receipt_items_company_id_purchase_order_item_id")
+  @@index([company_id, material_id], map: "ix_goods_receipt_items_company_id_material_id")
+  @@index([company_id, location_id], map: "ix_goods_receipt_items_company_id_location_id")
+  @@map("goods_receipt_items")
+  @@schema("solarwise")
+}
+
+model StockReservations {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  project_id String @db.Uuid
+  location_id String @db.Uuid
+  material_id String @db.Uuid
+  boq_line_id String? @db.Uuid
+  original_qty Decimal @db.Decimal(18, 6)
+  reserved_by String @db.Uuid
+  status String @default("ACTIVE")
+  row_version Int @default(1)
+  updated_at DateTime @default(now()) @db.Timestamptz(6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_stock_reservations_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_stock_reservations_company_id_companies")
+  rel_2_projects Projects @relation("R_stock_reservations_2", fields: [company_id, project_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_stock_reservations_company_id_project_id_projects")
+  rel_3_stock_locations StockLocations @relation("R_stock_reservations_3", fields: [company_id, location_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_stock_reservations_company_id_location_id_stock_locations")
+  rel_4_materials Materials @relation("R_stock_reservations_4", fields: [company_id, material_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_stock_reservations_company_id_material_id_materials")
+  rel_5_boq_lines BoqLines? @relation("R_stock_reservations_5", fields: [company_id, project_id, boq_line_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_stock_reservations_company_id_project_id_boq__65d4f08dd0")
+  rel_6_company_members CompanyMembers @relation("R_stock_reservations_6", fields: [company_id, reserved_by], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_stock_reservations_company_id_reserved_by_company_members")
+  back_reservation_events_3 ReservationEvents[] @relation("R_reservation_events_3")
+  back_material_issue_items_6 MaterialIssueItems[] @relation("R_material_issue_items_6")
+
+  @@unique([company_id, id], map: "uq_stock_reservations_company_id_id")
+  @@unique([company_id, project_id, id], map: "uq_stock_reservations_company_id_project_id_id")
+  @@index([company_id, location_id, material_id, status], map: "ix_stock_reservations_company_id_location_id_mat_cb8997ff54")
+  @@index([company_id, project_id, status], map: "ix_stock_reservations_company_id_project_id_status")
+  @@index([company_id, material_id], map: "ix_stock_reservations_company_id_material_id")
+  @@index([company_id, project_id, boq_line_id], map: "ix_stock_reservations_company_id_project_id_boq_line_id")
+  @@index([company_id, reserved_by], map: "ix_stock_reservations_company_id_reserved_by")
+  @@map("stock_reservations")
+  @@schema("solarwise")
+}
+
+model ReservationEvents {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  project_id String @db.Uuid
+  reservation_id String @db.Uuid
+  event_type String
+  quantity Decimal @db.Decimal(18, 6)
+  actor_id String @db.Uuid
+  reason String?
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_reservation_events_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_reservation_events_company_id_companies")
+  rel_2_projects Projects @relation("R_reservation_events_2", fields: [company_id, project_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_reservation_events_company_id_project_id_projects")
+  rel_3_stock_reservations StockReservations @relation("R_reservation_events_3", fields: [company_id, project_id, reservation_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_reservation_events_company_id_project_id_rese_56de464afd")
+  rel_4_company_members CompanyMembers @relation("R_reservation_events_4", fields: [company_id, actor_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_reservation_events_company_id_actor_id_company_members")
+
+  @@unique([company_id, id], map: "uq_reservation_events_company_id_id")
+  @@unique([company_id, project_id, id], map: "uq_reservation_events_company_id_project_id_id")
+  @@index([company_id, project_id, reservation_id], map: "ix_reservation_events_company_id_project_id_reservation_id")
+  @@index([company_id, actor_id], map: "ix_reservation_events_company_id_actor_id")
+  @@map("reservation_events")
+  @@schema("solarwise")
+}
+
+model MaterialIssues {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  project_id String @db.Uuid
+  reference String
+  source_location_id String @db.Uuid
+  destination_location_id String @db.Uuid
+  status String @default("DRAFT")
+  issued_by String? @db.Uuid
+  issued_at DateTime? @db.Timestamptz(6)
+  row_version Int @default(1)
+  updated_at DateTime @default(now()) @db.Timestamptz(6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_material_issues_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_material_issues_company_id_companies")
+  rel_2_projects Projects @relation("R_material_issues_2", fields: [company_id, project_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_material_issues_company_id_project_id_projects")
+  rel_3_stock_locations StockLocations @relation("R_material_issues_3", fields: [company_id, source_location_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_material_issues_company_id_source_location_id_665222cd07")
+  rel_4_stock_locations StockLocations @relation("R_material_issues_4", fields: [company_id, destination_location_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_material_issues_company_id_destination_locati_2dd837f23c")
+  rel_5_company_members CompanyMembers? @relation("R_material_issues_5", fields: [company_id, issued_by], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_material_issues_company_id_issued_by_company_members")
+  back_material_issue_items_3 MaterialIssueItems[] @relation("R_material_issue_items_3")
+
+  @@unique([company_id, id], map: "uq_material_issues_company_id_id")
+  @@unique([company_id, project_id, id], map: "uq_material_issues_company_id_project_id_id")
+  @@unique([company_id, reference], map: "uq_material_issues_company_id_reference")
+  @@index([company_id, source_location_id], map: "ix_material_issues_company_id_source_location_id")
+  @@index([company_id, destination_location_id], map: "ix_material_issues_company_id_destination_location_id")
+  @@index([company_id, issued_by], map: "ix_material_issues_company_id_issued_by")
+  @@map("material_issues")
+  @@schema("solarwise")
+}
+
+model MaterialIssueItems {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  project_id String @db.Uuid
+  issue_id String @db.Uuid
+  material_id String @db.Uuid
+  boq_line_id String? @db.Uuid
+  reservation_id String? @db.Uuid
+  quantity Decimal @db.Decimal(18, 6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_material_issue_items_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_material_issue_items_company_id_companies")
+  rel_2_projects Projects @relation("R_material_issue_items_2", fields: [company_id, project_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_material_issue_items_company_id_project_id_projects")
+  rel_3_material_issues MaterialIssues @relation("R_material_issue_items_3", fields: [company_id, project_id, issue_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_material_issue_items_company_id_project_id_is_f4dec7f7c4")
+  rel_4_materials Materials @relation("R_material_issue_items_4", fields: [company_id, material_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_material_issue_items_company_id_material_id_materials")
+  rel_5_boq_lines BoqLines? @relation("R_material_issue_items_5", fields: [company_id, project_id, boq_line_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_material_issue_items_company_id_project_id_bo_7fae9fd79c")
+  rel_6_stock_reservations StockReservations? @relation("R_material_issue_items_6", fields: [company_id, project_id, reservation_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_material_issue_items_company_id_project_id_re_9967fc3068")
+  back_stock_movement_lines_9 StockMovementLines[] @relation("R_stock_movement_lines_9")
+
+  @@unique([company_id, id], map: "uq_material_issue_items_company_id_id")
+  @@unique([company_id, project_id, id], map: "uq_material_issue_items_company_id_project_id_id")
+  @@index([company_id, project_id, issue_id], map: "ix_material_issue_items_company_id_project_id_issue_id")
+  @@index([company_id, material_id], map: "ix_material_issue_items_company_id_material_id")
+  @@index([company_id, project_id, boq_line_id], map: "ix_material_issue_items_company_id_project_id_boq_line_id")
+  @@index([company_id, project_id, reservation_id], map: "ix_material_issue_items_company_id_project_id_reservation_id")
+  @@map("material_issue_items")
+  @@schema("solarwise")
+}
+
+model StockMovements {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  reference String
+  kind String
+  project_id String? @db.Uuid
+  posted_by String @db.Uuid
+  posted_at DateTime @default(now()) @db.Timestamptz(6)
+  reason String?
+  idempotency_key String
+  reverses_id String? @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_stock_movements_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_stock_movements_company_id_companies")
+  rel_2_projects Projects? @relation("R_stock_movements_2", fields: [company_id, project_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_stock_movements_company_id_project_id_projects")
+  rel_3_company_members CompanyMembers @relation("R_stock_movements_3", fields: [company_id, posted_by], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_stock_movements_company_id_posted_by_company_members")
+  rel_4_stock_movements StockMovements? @relation("R_stock_movements_4", fields: [company_id, reverses_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_stock_movements_company_id_reverses_id_stock_movements")
+  back_stock_movements_4 StockMovements? @relation("R_stock_movements_4")
+  back_stock_movement_lines_2 StockMovementLines[] @relation("R_stock_movement_lines_2")
+
+  @@unique([company_id, id], map: "uq_stock_movements_company_id_id")
+  @@unique([company_id, reference], map: "uq_stock_movements_company_id_reference")
+  @@unique([company_id, idempotency_key], map: "uq_stock_movements_company_id_idempotency_key")
+  @@unique([company_id, reverses_id], map: "uq_stock_movements_company_id_reverses_id")
+  @@unique([company_id, project_id, id], map: "uq_stock_movements_company_id_project_id_id")
+  @@index([company_id, posted_at], map: "ix_stock_movements_company_id_posted_at")
+  @@index([company_id, project_id, posted_at], map: "ix_stock_movements_company_id_project_id_posted_at")
+  @@index([company_id, posted_by], map: "ix_stock_movements_company_id_posted_by")
+  @@map("stock_movements")
+  @@schema("solarwise")
+}
+
+model StockMovementLines {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  movement_id String @db.Uuid
+  material_id String @db.Uuid
+  from_location_id String? @db.Uuid
+  to_location_id String? @db.Uuid
+  quantity Decimal @db.Decimal(18, 6)
+  project_id String? @db.Uuid
+  boq_line_id String? @db.Uuid
+  receipt_item_id String? @db.Uuid
+  issue_item_id String? @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_stock_movement_lines_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_stock_movement_lines_company_id_companies")
+  rel_2_stock_movements StockMovements @relation("R_stock_movement_lines_2", fields: [company_id, movement_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_stock_movement_lines_company_id_movement_id_s_376e19aacf")
+  rel_3_materials Materials @relation("R_stock_movement_lines_3", fields: [company_id, material_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_stock_movement_lines_company_id_material_id_materials")
+  rel_4_stock_locations StockLocations? @relation("R_stock_movement_lines_4", fields: [company_id, from_location_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_stock_movement_lines_company_id_from_location_c8f6c3a8ac")
+  rel_5_stock_locations StockLocations? @relation("R_stock_movement_lines_5", fields: [company_id, to_location_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_stock_movement_lines_company_id_to_location_i_a472db6748")
+  rel_6_projects Projects? @relation("R_stock_movement_lines_6", fields: [company_id, project_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_stock_movement_lines_company_id_project_id_projects")
+  rel_7_boq_lines BoqLines? @relation("R_stock_movement_lines_7", fields: [company_id, project_id, boq_line_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_stock_movement_lines_company_id_project_id_bo_0b41e3d711")
+  rel_8_goods_receipt_items GoodsReceiptItems? @relation("R_stock_movement_lines_8", fields: [company_id, receipt_item_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_stock_movement_lines_company_id_receipt_item__3754494dd4")
+  rel_9_material_issue_items MaterialIssueItems? @relation("R_stock_movement_lines_9", fields: [company_id, project_id, issue_item_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_stock_movement_lines_company_id_project_id_is_2694dff2be")
+  back_report_material_usage_5 ReportMaterialUsage[] @relation("R_report_material_usage_5")
+
+  @@unique([company_id, id], map: "uq_stock_movement_lines_company_id_id")
+  @@unique([company_id, project_id, id], map: "uq_stock_movement_lines_company_id_project_id_id")
+  @@index([company_id, material_id, from_location_id], map: "ix_stock_movement_lines_company_id_material_id_f_5c25a16e4b")
+  @@index([company_id, material_id, to_location_id], map: "ix_stock_movement_lines_company_id_material_id_t_c6d2dfe660")
+  @@index([company_id, project_id, boq_line_id], map: "ix_stock_movement_lines_company_id_project_id_boq_line_id")
+  @@index([company_id, movement_id], map: "ix_stock_movement_lines_company_id_movement_id")
+  @@index([company_id, from_location_id], map: "ix_stock_movement_lines_company_id_from_location_id")
+  @@index([company_id, to_location_id], map: "ix_stock_movement_lines_company_id_to_location_id")
+  @@index([company_id, receipt_item_id], map: "ix_stock_movement_lines_company_id_receipt_item_id")
+  @@index([company_id, project_id, issue_item_id], map: "ix_stock_movement_lines_company_id_project_id_issue_item_id")
+  @@map("stock_movement_lines")
+  @@schema("solarwise")
+}
+
+model DailyReports {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  project_id String @db.Uuid
+  reference String
+  report_date DateTime @db.Date
+  author_id String @db.Uuid
+  status String @default("DRAFT")
+  summary String?
+  revision_no Int @default(1)
+  supersedes_id String? @db.Uuid
+  reviewed_by String? @db.Uuid
+  reviewed_at DateTime? @db.Timestamptz(6)
+  row_version Int @default(1)
+  updated_at DateTime @default(now()) @db.Timestamptz(6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_daily_reports_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_daily_reports_company_id_companies")
+  rel_2_projects Projects @relation("R_daily_reports_2", fields: [company_id, project_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_daily_reports_company_id_project_id_projects")
+  rel_3_company_members CompanyMembers @relation("R_daily_reports_3", fields: [company_id, author_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_daily_reports_company_id_author_id_company_members")
+  rel_4_company_members CompanyMembers? @relation("R_daily_reports_4", fields: [company_id, reviewed_by], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_daily_reports_company_id_reviewed_by_company_members")
+  rel_5_daily_reports DailyReports? @relation("R_daily_reports_5", fields: [company_id, project_id, supersedes_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_daily_reports_company_id_project_id_supersede_d92b14b9de")
+  back_daily_reports_5 DailyReports[] @relation("R_daily_reports_5")
+  back_report_sites_3 ReportSites[] @relation("R_report_sites_3")
+  back_report_workforce_3 ReportWorkforce[] @relation("R_report_workforce_3")
+  back_report_activities_3 ReportActivities[] @relation("R_report_activities_3")
+  back_report_material_usage_3 ReportMaterialUsage[] @relation("R_report_material_usage_3")
+  back_report_photos_3 ReportPhotos[] @relation("R_report_photos_3")
+  back_report_history_3 ReportHistory[] @relation("R_report_history_3")
+  back_project_issues_3 ProjectIssues[] @relation("R_project_issues_3")
+
+  @@unique([company_id, id], map: "uq_daily_reports_company_id_id")
+  @@unique([company_id, project_id, id], map: "uq_daily_reports_company_id_project_id_id")
+  @@unique([company_id, project_id, reference, revision_no], map: "uq_daily_reports_company_id_project_id_reference_revision_no")
+  @@index([company_id, project_id, report_date], map: "ix_daily_reports_company_id_project_id_report_date")
+  @@index([company_id, status, report_date], map: "ix_daily_reports_company_id_status_report_date")
+  @@index([company_id, author_id], map: "ix_daily_reports_company_id_author_id")
+  @@index([company_id, reviewed_by], map: "ix_daily_reports_company_id_reviewed_by")
+  @@index([company_id, project_id, supersedes_id], map: "ix_daily_reports_company_id_project_id_supersedes_id")
+  @@map("daily_reports")
+  @@schema("solarwise")
+}
+
+model ReportSites {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  project_id String @db.Uuid
+  report_id String @db.Uuid
+  site_id String @db.Uuid
+  visited_at DateTime? @db.Timestamptz(6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_report_sites_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_report_sites_company_id_companies")
+  rel_2_projects Projects @relation("R_report_sites_2", fields: [company_id, project_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_report_sites_company_id_project_id_projects")
+  rel_3_daily_reports DailyReports @relation("R_report_sites_3", fields: [company_id, project_id, report_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_report_sites_company_id_project_id_report_id__c2bbcb70ab")
+  rel_4_project_sites ProjectSites @relation("R_report_sites_4", fields: [company_id, project_id, site_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_report_sites_company_id_project_id_site_id_project_sites")
+
+  @@unique([company_id, id], map: "uq_report_sites_company_id_id")
+  @@unique([company_id, project_id, id], map: "uq_report_sites_company_id_project_id_id")
+  @@unique([company_id, project_id, report_id, site_id], map: "uq_report_sites_company_id_project_id_report_id_site_id")
+  @@index([company_id, project_id, site_id], map: "ix_report_sites_company_id_project_id_site_id")
+  @@map("report_sites")
+  @@schema("solarwise")
+}
+
+model ReportWorkforce {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  project_id String @db.Uuid
+  report_id String @db.Uuid
+  member_id String? @db.Uuid
+  worker_name String
+  role String?
+  hours Decimal? @db.Decimal(18, 6)
+  contractor String?
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_report_workforce_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_report_workforce_company_id_companies")
+  rel_2_projects Projects @relation("R_report_workforce_2", fields: [company_id, project_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_report_workforce_company_id_project_id_projects")
+  rel_3_daily_reports DailyReports @relation("R_report_workforce_3", fields: [company_id, project_id, report_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_report_workforce_company_id_project_id_report_58839a4b44")
+  rel_4_company_members CompanyMembers? @relation("R_report_workforce_4", fields: [company_id, member_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_report_workforce_company_id_member_id_company_members")
+
+  @@unique([company_id, id], map: "uq_report_workforce_company_id_id")
+  @@unique([company_id, project_id, id], map: "uq_report_workforce_company_id_project_id_id")
+  @@index([company_id, project_id, report_id], map: "ix_report_workforce_company_id_project_id_report_id")
+  @@index([company_id, member_id], map: "ix_report_workforce_company_id_member_id")
+  @@map("report_workforce")
+  @@schema("solarwise")
+}
+
+model ReportActivities {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  project_id String @db.Uuid
+  report_id String @db.Uuid
+  site_id String? @db.Uuid
+  task_id String? @db.Uuid
+  description String
+  duration_hours Decimal? @db.Decimal(18, 6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_report_activities_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_report_activities_company_id_companies")
+  rel_2_projects Projects @relation("R_report_activities_2", fields: [company_id, project_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_report_activities_company_id_project_id_projects")
+  rel_3_daily_reports DailyReports @relation("R_report_activities_3", fields: [company_id, project_id, report_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_report_activities_company_id_project_id_repor_c7055a66d1")
+  rel_4_project_sites ProjectSites? @relation("R_report_activities_4", fields: [company_id, project_id, site_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_report_activities_company_id_project_id_site__e2325f2757")
+  rel_5_tasks Tasks? @relation("R_report_activities_5", fields: [company_id, project_id, task_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_report_activities_company_id_project_id_task_id_tasks")
+
+  @@unique([company_id, id], map: "uq_report_activities_company_id_id")
+  @@unique([company_id, project_id, id], map: "uq_report_activities_company_id_project_id_id")
+  @@index([company_id, project_id, report_id], map: "ix_report_activities_company_id_project_id_report_id")
+  @@index([company_id, project_id, site_id], map: "ix_report_activities_company_id_project_id_site_id")
+  @@index([company_id, project_id, task_id], map: "ix_report_activities_company_id_project_id_task_id")
+  @@map("report_activities")
+  @@schema("solarwise")
+}
+
+model ReportMaterialUsage {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  project_id String @db.Uuid
+  report_id String @db.Uuid
+  material_id String @db.Uuid
+  quantity Decimal @db.Decimal(18, 6)
+  movement_line_id String? @db.Uuid
+  remarks String?
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_report_material_usage_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_report_material_usage_company_id_companies")
+  rel_2_projects Projects @relation("R_report_material_usage_2", fields: [company_id, project_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_report_material_usage_company_id_project_id_projects")
+  rel_3_daily_reports DailyReports @relation("R_report_material_usage_3", fields: [company_id, project_id, report_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_report_material_usage_company_id_project_id_r_43619e349c")
+  rel_4_materials Materials @relation("R_report_material_usage_4", fields: [company_id, material_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_report_material_usage_company_id_material_id_materials")
+  rel_5_stock_movement_lines StockMovementLines? @relation("R_report_material_usage_5", fields: [company_id, project_id, movement_line_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_report_material_usage_company_id_project_id_m_4d6014a3db")
+
+  @@unique([company_id, id], map: "uq_report_material_usage_company_id_id")
+  @@unique([company_id, project_id, id], map: "uq_report_material_usage_company_id_project_id_id")
+  @@index([company_id, project_id, report_id], map: "ix_report_material_usage_company_id_project_id_report_id")
+  @@index([company_id, material_id], map: "ix_report_material_usage_company_id_material_id")
+  @@index([company_id, project_id, movement_line_id], map: "ix_report_material_usage_company_id_project_id_m_71dbea1c72")
+  @@map("report_material_usage")
+  @@schema("solarwise")
+}
+
+model ReportPhotos {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  project_id String @db.Uuid
+  report_id String @db.Uuid
+  photo_id String @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_report_photos_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_report_photos_company_id_companies")
+  rel_2_projects Projects @relation("R_report_photos_2", fields: [company_id, project_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_report_photos_company_id_project_id_projects")
+  rel_3_daily_reports DailyReports @relation("R_report_photos_3", fields: [company_id, project_id, report_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_report_photos_company_id_project_id_report_id_98ad7295a4")
+  rel_4_photos Photos @relation("R_report_photos_4", fields: [company_id, project_id, photo_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_report_photos_company_id_project_id_photo_id_photos")
+
+  @@unique([company_id, id], map: "uq_report_photos_company_id_id")
+  @@unique([company_id, project_id, id], map: "uq_report_photos_company_id_project_id_id")
+  @@unique([company_id, project_id, report_id, photo_id], map: "uq_report_photos_company_id_project_id_report_id_photo_id")
+  @@index([company_id, project_id, photo_id], map: "ix_report_photos_company_id_project_id_photo_id")
+  @@map("report_photos")
+  @@schema("solarwise")
+}
+
+model ReportHistory {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  project_id String @db.Uuid
+  report_id String @db.Uuid
+  old_status String?
+  new_status String
+  actor_id String @db.Uuid
+  reason String?
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_report_history_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_report_history_company_id_companies")
+  rel_2_projects Projects @relation("R_report_history_2", fields: [company_id, project_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_report_history_company_id_project_id_projects")
+  rel_3_daily_reports DailyReports @relation("R_report_history_3", fields: [company_id, project_id, report_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_report_history_company_id_project_id_report_i_c120d4ec67")
+  rel_4_company_members CompanyMembers @relation("R_report_history_4", fields: [company_id, actor_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_report_history_company_id_actor_id_company_members")
+
+  @@unique([company_id, id], map: "uq_report_history_company_id_id")
+  @@unique([company_id, project_id, id], map: "uq_report_history_company_id_project_id_id")
+  @@index([company_id, project_id, report_id], map: "ix_report_history_company_id_project_id_report_id")
+  @@index([company_id, actor_id], map: "ix_report_history_company_id_actor_id")
+  @@map("report_history")
+  @@schema("solarwise")
+}
+
+model ProjectIssues {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  project_id String @db.Uuid
+  report_id String? @db.Uuid
+  task_id String? @db.Uuid
+  title String
+  description String
+  severity String
+  status String @default("OPEN")
+  assigned_to String? @db.Uuid
+  resolution String?
+  accepted_by String? @db.Uuid
+  resolved_at DateTime? @db.Timestamptz(6)
+  row_version Int @default(1)
+  updated_at DateTime @default(now()) @db.Timestamptz(6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_project_issues_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_project_issues_company_id_companies")
+  rel_2_projects Projects @relation("R_project_issues_2", fields: [company_id, project_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_project_issues_company_id_project_id_projects")
+  rel_3_daily_reports DailyReports? @relation("R_project_issues_3", fields: [company_id, project_id, report_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_project_issues_company_id_project_id_report_i_deed16bbb1")
+  rel_4_tasks Tasks? @relation("R_project_issues_4", fields: [company_id, project_id, task_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_project_issues_company_id_project_id_task_id_tasks")
+  rel_5_company_members CompanyMembers? @relation("R_project_issues_5", fields: [company_id, assigned_to], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_project_issues_company_id_assigned_to_company_members")
+  rel_6_company_members CompanyMembers? @relation("R_project_issues_6", fields: [company_id, accepted_by], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_project_issues_company_id_accepted_by_company_members")
+
+  @@unique([company_id, id], map: "uq_project_issues_company_id_id")
+  @@unique([company_id, project_id, id], map: "uq_project_issues_company_id_project_id_id")
+  @@index([company_id, project_id, status], map: "ix_project_issues_company_id_project_id_status")
+  @@index([company_id, project_id, report_id], map: "ix_project_issues_company_id_project_id_report_id")
+  @@index([company_id, project_id, task_id], map: "ix_project_issues_company_id_project_id_task_id")
+  @@index([company_id, assigned_to], map: "ix_project_issues_company_id_assigned_to")
+  @@index([company_id, accepted_by], map: "ix_project_issues_company_id_accepted_by")
+  @@map("project_issues")
+  @@schema("solarwise")
+}
+
+model TestTemplates {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  name String
+  version_no Int
+  status String @default("DRAFT")
+  published_by String? @db.Uuid
+  published_at DateTime? @db.Timestamptz(6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_test_templates_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_test_templates_company_id_companies")
+  rel_2_company_members CompanyMembers? @relation("R_test_templates_2", fields: [company_id, published_by], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_test_templates_company_id_published_by_company_members")
+  back_test_template_items_2 TestTemplateItems[] @relation("R_test_template_items_2")
+  back_test_packages_4 TestPackages[] @relation("R_test_packages_4")
+
+  @@unique([company_id, id], map: "uq_test_templates_company_id_id")
+  @@unique([company_id, name, version_no], map: "uq_test_templates_company_id_name_version_no")
+  @@index([company_id, published_by], map: "ix_test_templates_company_id_published_by")
+  @@map("test_templates")
+  @@schema("solarwise")
+}
+
+model TestTemplateItems {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  template_id String @db.Uuid
+  code String
+  title String
+  required Boolean @default(true)
+  value_kind String
+  unit String?
+  acceptance_criteria Json @default("{}")
+  standard_reference String?
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_test_template_items_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_test_template_items_company_id_companies")
+  rel_2_test_templates TestTemplates @relation("R_test_template_items_2", fields: [company_id, template_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_test_template_items_company_id_template_id_test_templates")
+  back_test_requirements_4 TestRequirements[] @relation("R_test_requirements_4")
+
+  @@unique([company_id, id], map: "uq_test_template_items_company_id_id")
+  @@unique([company_id, template_id, code], map: "uq_test_template_items_company_id_template_id_code")
+  @@map("test_template_items")
+  @@schema("solarwise")
+}
+
+model TestPackages {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  project_id String @db.Uuid
+  design_revision_id String? @db.Uuid
+  template_id String? @db.Uuid
+  reference String
+  status String @default("DRAFT")
+  reviewed_by String? @db.Uuid
+  reviewed_at DateTime? @db.Timestamptz(6)
+  row_version Int @default(1)
+  updated_at DateTime @default(now()) @db.Timestamptz(6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_test_packages_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_test_packages_company_id_companies")
+  rel_2_projects Projects @relation("R_test_packages_2", fields: [company_id, project_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_test_packages_company_id_project_id_projects")
+  rel_3_design_revisions DesignRevisions? @relation("R_test_packages_3", fields: [company_id, project_id, design_revision_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_test_packages_company_id_project_id_design_re_b38f19b948")
+  rel_4_test_templates TestTemplates? @relation("R_test_packages_4", fields: [company_id, template_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_test_packages_company_id_template_id_test_templates")
+  rel_5_company_members CompanyMembers? @relation("R_test_packages_5", fields: [company_id, reviewed_by], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_test_packages_company_id_reviewed_by_company_members")
+  back_test_requirements_3 TestRequirements[] @relation("R_test_requirements_3")
+
+  @@unique([company_id, id], map: "uq_test_packages_company_id_id")
+  @@unique([company_id, project_id, id], map: "uq_test_packages_company_id_project_id_id")
+  @@unique([company_id, project_id, reference], map: "uq_test_packages_company_id_project_id_reference")
+  @@index([company_id, project_id, design_revision_id], map: "ix_test_packages_company_id_project_id_design_revision_id")
+  @@index([company_id, template_id], map: "ix_test_packages_company_id_template_id")
+  @@index([company_id, reviewed_by], map: "ix_test_packages_company_id_reviewed_by")
+  @@map("test_packages")
+  @@schema("solarwise")
+}
+
+model TestRequirements {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  project_id String @db.Uuid
+  package_id String @db.Uuid
+  source_item_id String? @db.Uuid
+  design_revision_id String? @db.Uuid
+  equipment_id String? @db.Uuid
+  string_id String? @db.Uuid
+  code String
+  title String
+  required Boolean @default(true)
+  value_kind String
+  unit String?
+  criteria_snapshot Json @default("{}")
+  standard_reference String?
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_test_requirements_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_test_requirements_company_id_companies")
+  rel_2_projects Projects @relation("R_test_requirements_2", fields: [company_id, project_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_test_requirements_company_id_project_id_projects")
+  rel_3_test_packages TestPackages @relation("R_test_requirements_3", fields: [company_id, project_id, package_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_test_requirements_company_id_project_id_packa_5a5435376c")
+  rel_4_test_template_items TestTemplateItems? @relation("R_test_requirements_4", fields: [company_id, source_item_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_test_requirements_company_id_source_item_id_t_ec4eaeaa4f")
+  rel_5_design_revisions DesignRevisions? @relation("R_test_requirements_5", fields: [company_id, project_id, design_revision_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_test_requirements_company_id_project_id_desig_53432c76e7")
+  rel_6_project_equipment ProjectEquipment? @relation("R_test_requirements_6", fields: [company_id, project_id, design_revision_id, equipment_id], references: [company_id, project_id, design_revision_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_test_requirements_company_id_project_id_desig_866259d7d9")
+  rel_7_pv_strings PvStrings? @relation("R_test_requirements_7", fields: [company_id, project_id, design_revision_id, string_id], references: [company_id, project_id, design_revision_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_test_requirements_company_id_project_id_desig_9859e15803")
+  back_test_records_3 TestRecords[] @relation("R_test_records_3")
+
+  @@unique([company_id, id], map: "uq_test_requirements_company_id_id")
+  @@unique([company_id, project_id, id], map: "uq_test_requirements_company_id_project_id_id")
+  @@unique([company_id, project_id, package_id, code], map: "uq_test_requirements_company_id_project_id_package_id_code")
+  @@index([company_id, source_item_id], map: "ix_test_requirements_company_id_source_item_id")
+  @@index([company_id, project_id, design_revision_id], map: "ix_test_requirements_company_id_project_id_desig_bf7436ed2a")
+  @@index([company_id, project_id, design_revision_id, equipment_id], map: "ix_test_requirements_company_id_project_id_desig_eeec14ae83")
+  @@index([company_id, project_id, design_revision_id, string_id], map: "ix_test_requirements_company_id_project_id_desig_9d5f2e054f")
+  @@map("test_requirements")
+  @@schema("solarwise")
+}
+
+model TestRecords {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  project_id String @db.Uuid
+  requirement_id String @db.Uuid
+  attempt_no Int
+  tested_by String @db.Uuid
+  tested_at DateTime @db.Timestamptz(6)
+  instrument String?
+  numeric_value Decimal? @db.Decimal(18, 6)
+  text_value String?
+  boolean_value Boolean?
+  unit String?
+  result String
+  remarks String?
+  reviewed_by String? @db.Uuid
+  reviewed_at DateTime? @db.Timestamptz(6)
+  acceptance_snapshot Json @default("{}")
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_test_records_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_test_records_company_id_companies")
+  rel_2_projects Projects @relation("R_test_records_2", fields: [company_id, project_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_test_records_company_id_project_id_projects")
+  rel_3_test_requirements TestRequirements @relation("R_test_records_3", fields: [company_id, project_id, requirement_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_test_records_company_id_project_id_requiremen_b364923657")
+  rel_4_company_members CompanyMembers @relation("R_test_records_4", fields: [company_id, tested_by], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_test_records_company_id_tested_by_company_members")
+  rel_5_company_members CompanyMembers? @relation("R_test_records_5", fields: [company_id, reviewed_by], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_test_records_company_id_reviewed_by_company_members")
+  back_test_evidence_3 TestEvidence[] @relation("R_test_evidence_3")
+
+  @@unique([company_id, id], map: "uq_test_records_company_id_id")
+  @@unique([company_id, project_id, id], map: "uq_test_records_company_id_project_id_id")
+  @@unique([company_id, project_id, requirement_id, attempt_no], map: "uq_test_records_company_id_project_id_requiremen_8c82a6d4c0")
+  @@index([company_id, tested_by], map: "ix_test_records_company_id_tested_by")
+  @@index([company_id, reviewed_by], map: "ix_test_records_company_id_reviewed_by")
+  @@map("test_records")
+  @@schema("solarwise")
+}
+
+model TestEvidence {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  project_id String @db.Uuid
+  test_record_id String @db.Uuid
+  document_version_id String? @db.Uuid
+  photo_id String? @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_test_evidence_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_test_evidence_company_id_companies")
+  rel_2_projects Projects @relation("R_test_evidence_2", fields: [company_id, project_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_test_evidence_company_id_project_id_projects")
+  rel_3_test_records TestRecords @relation("R_test_evidence_3", fields: [company_id, project_id, test_record_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_test_evidence_company_id_project_id_test_reco_2d35c1cc03")
+  rel_4_document_versions DocumentVersions? @relation("R_test_evidence_4", fields: [company_id, project_id, document_version_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_test_evidence_company_id_project_id_document__233b3ff594")
+  rel_5_photos Photos? @relation("R_test_evidence_5", fields: [company_id, project_id, photo_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_test_evidence_company_id_project_id_photo_id_photos")
+
+  @@unique([company_id, id], map: "uq_test_evidence_company_id_id")
+  @@unique([company_id, project_id, id], map: "uq_test_evidence_company_id_project_id_id")
+  @@index([company_id, project_id, test_record_id], map: "ix_test_evidence_company_id_project_id_test_record_id")
+  @@index([company_id, project_id, document_version_id], map: "ix_test_evidence_company_id_project_id_document_version_id")
+  @@index([company_id, project_id, photo_id], map: "ix_test_evidence_company_id_project_id_photo_id")
+  @@map("test_evidence")
+  @@schema("solarwise")
+}
+
+model HandoverRecords {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  project_id String @db.Uuid
+  reference String
+  version_no Int
+  status String @default("DRAFT")
+  handover_date DateTime? @db.Date
+  client_name String?
+  approved_by String? @db.Uuid
+  approved_at DateTime? @db.Timestamptz(6)
+  supersedes_id String? @db.Uuid
+  row_version Int @default(1)
+  updated_at DateTime @default(now()) @db.Timestamptz(6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_handover_records_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_handover_records_company_id_companies")
+  rel_2_projects Projects @relation("R_handover_records_2", fields: [company_id, project_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_handover_records_company_id_project_id_projects")
+  rel_3_company_members CompanyMembers? @relation("R_handover_records_3", fields: [company_id, approved_by], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_handover_records_company_id_approved_by_company_members")
+  rel_4_handover_records HandoverRecords? @relation("R_handover_records_4", fields: [company_id, project_id, supersedes_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_handover_records_company_id_project_id_supers_f1d3145b4c")
+  back_handover_records_4 HandoverRecords[] @relation("R_handover_records_4")
+  back_handover_items_3 HandoverItems[] @relation("R_handover_items_3")
+
+  @@unique([company_id, id], map: "uq_handover_records_company_id_id")
+  @@unique([company_id, project_id, id], map: "uq_handover_records_company_id_project_id_id")
+  @@unique([company_id, project_id, reference, version_no], map: "uq_handover_records_company_id_project_id_refere_2c64b62c38")
+  @@index([company_id, approved_by], map: "ix_handover_records_company_id_approved_by")
+  @@index([company_id, project_id, supersedes_id], map: "ix_handover_records_company_id_project_id_supersedes_id")
+  @@map("handover_records")
+  @@schema("solarwise")
+}
+
+model HandoverItems {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  project_id String @db.Uuid
+  handover_id String @db.Uuid
+  title String
+  required Boolean @default(true)
+  status String @default("PENDING")
+  document_version_id String? @db.Uuid
+  photo_id String? @db.Uuid
+  approved_by String? @db.Uuid
+  remarks String?
+  row_version Int @default(1)
+  updated_at DateTime @default(now()) @db.Timestamptz(6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_handover_items_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_handover_items_company_id_companies")
+  rel_2_projects Projects @relation("R_handover_items_2", fields: [company_id, project_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_handover_items_company_id_project_id_projects")
+  rel_3_handover_records HandoverRecords @relation("R_handover_items_3", fields: [company_id, project_id, handover_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_handover_items_company_id_project_id_handover_f91c404c56")
+  rel_4_document_versions DocumentVersions? @relation("R_handover_items_4", fields: [company_id, project_id, document_version_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_handover_items_company_id_project_id_document_6a2119db8a")
+  rel_5_photos Photos? @relation("R_handover_items_5", fields: [company_id, project_id, photo_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_handover_items_company_id_project_id_photo_id_photos")
+  rel_6_company_members CompanyMembers? @relation("R_handover_items_6", fields: [company_id, approved_by], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_handover_items_company_id_approved_by_company_members")
+
+  @@unique([company_id, id], map: "uq_handover_items_company_id_id")
+  @@unique([company_id, project_id, id], map: "uq_handover_items_company_id_project_id_id")
+  @@index([company_id, project_id, handover_id], map: "ix_handover_items_company_id_project_id_handover_id")
+  @@index([company_id, project_id, document_version_id], map: "ix_handover_items_company_id_project_id_document_version_id")
+  @@index([company_id, project_id, photo_id], map: "ix_handover_items_company_id_project_id_photo_id")
+  @@index([company_id, approved_by], map: "ix_handover_items_company_id_approved_by")
+  @@map("handover_items")
+  @@schema("solarwise")
+}
+
+model AuditLogs {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  project_id String? @db.Uuid
+  actor_id String? @db.Uuid
+  action String
+  entity_type String
+  entity_id String? @db.Uuid
+  before_data Json?
+  after_data Json?
+  reason String?
+  request_id String?
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_audit_logs_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_audit_logs_company_id_companies")
+  rel_2_projects Projects? @relation("R_audit_logs_2", fields: [company_id, project_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_audit_logs_company_id_project_id_projects")
+  rel_3_company_members CompanyMembers? @relation("R_audit_logs_3", fields: [company_id, actor_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_audit_logs_company_id_actor_id_company_members")
+
+  @@unique([company_id, id], map: "uq_audit_logs_company_id_id")
+  @@index([company_id, created_at], map: "ix_audit_logs_company_id_created_at")
+  @@index([company_id, project_id, created_at], map: "ix_audit_logs_company_id_project_id_created_at")
+  @@index([company_id, entity_type, entity_id], map: "ix_audit_logs_company_id_entity_type_entity_id")
+  @@index([company_id, actor_id], map: "ix_audit_logs_company_id_actor_id")
+  @@map("audit_logs")
+  @@schema("solarwise")
+}
+
+model Notifications {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  recipient_id String @db.Uuid
+  project_id String? @db.Uuid
+  kind String
+  title String
+  body String
+  read_at DateTime? @db.Timestamptz(6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_notifications_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_notifications_company_id_companies")
+  rel_2_company_members CompanyMembers @relation("R_notifications_2", fields: [company_id, recipient_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_notifications_company_id_recipient_id_company_members")
+  rel_3_projects Projects? @relation("R_notifications_3", fields: [company_id, project_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_notifications_company_id_project_id_projects")
+
+  @@unique([company_id, id], map: "uq_notifications_company_id_id")
+  @@index([company_id, recipient_id, read_at, created_at], map: "ix_notifications_company_id_recipient_id_read_at_created_at")
+  @@index([company_id, project_id], map: "ix_notifications_company_id_project_id")
+  @@map("notifications")
+  @@schema("solarwise")
+}
+
+model IntegrationProjectLinks {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  project_id String @db.Uuid
+  provider String
+  external_project_id String
+  status String @default("ACTIVE")
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_integration_project_links_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_integration_project_links_company_id_companies")
+  rel_2_projects Projects @relation("R_integration_project_links_2", fields: [company_id, project_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_integration_project_links_company_id_project_id_projects")
+  back_integration_imports_3 IntegrationImports[] @relation("R_integration_imports_3")
+
+  @@unique([company_id, id], map: "uq_integration_project_links_company_id_id")
+  @@unique([company_id, project_id, id], map: "uq_integration_project_links_company_id_project_id_id")
+  @@unique([company_id, provider, external_project_id], map: "uq_integration_project_links_company_id_provider_9dd6af3cc4")
+  @@unique([company_id, project_id, provider], map: "uq_integration_project_links_company_id_project_id_provider")
+  @@map("integration_project_links")
+  @@schema("solarwise")
+}
+
+model IntegrationImports {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  project_id String @db.Uuid
+  link_id String @db.Uuid
+  external_revision_id String
+  payload_checksum String
+  status String @default("RECEIVED")
+  design_revision_id String? @db.Uuid
+  error_summary String?
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_integration_imports_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_integration_imports_company_id_companies")
+  rel_2_projects Projects @relation("R_integration_imports_2", fields: [company_id, project_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_integration_imports_company_id_project_id_projects")
+  rel_3_integration_project_links IntegrationProjectLinks @relation("R_integration_imports_3", fields: [company_id, project_id, link_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_integration_imports_company_id_project_id_lin_108bfe6f3d")
+  rel_4_design_revisions DesignRevisions? @relation("R_integration_imports_4", fields: [company_id, project_id, design_revision_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_integration_imports_company_id_project_id_des_dfb8c01b23")
+
+  @@unique([company_id, id], map: "uq_integration_imports_company_id_id")
+  @@unique([company_id, project_id, id], map: "uq_integration_imports_company_id_project_id_id")
+  @@unique([company_id, project_id, link_id, external_revision_id], map: "uq_integration_imports_company_id_project_id_lin_2d6189e2c3")
+  @@index([company_id, project_id, design_revision_id], map: "ix_integration_imports_company_id_project_id_des_c65ebaff4e")
+  @@map("integration_imports")
+  @@schema("solarwise")
+}
+
+model IdempotencyRequests {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  actor_id String @db.Uuid
+  operation String
+  request_key String
+  request_hash String
+  response_ref String? @db.Uuid
+  status String
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  rel_1_companies Companies @relation("R_idempotency_requests_1", fields: [company_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_idempotency_requests_company_id_companies")
+  rel_2_company_members CompanyMembers @relation("R_idempotency_requests_2", fields: [company_id, actor_id], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict, map: "fk_idempotency_requests_company_id_actor_id_company_members")
+
+  @@unique([company_id, id], map: "uq_idempotency_requests_company_id_id")
+  @@unique([company_id, actor_id, operation, request_key], map: "uq_idempotency_requests_company_id_actor_id_oper_342d3a2ce8")
+  @@map("idempotency_requests")
+  @@schema("solarwise")
+}
+
+model SingleLineDiagrams {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id String @db.Uuid
+  project_id String @db.Uuid
+  source_design_id String @db.Uuid
+  source_row_version Int
+  revision_no Int
+  graph Json
+  created_by String @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  source DesignRevisions @relation("SLD_source", fields: [company_id, project_id, source_design_id], references: [company_id, project_id, id], onDelete: Restrict, onUpdate: Restrict)
+  actor CompanyMembers @relation("SLD_actor", fields: [company_id, created_by], references: [company_id, id], onDelete: Restrict, onUpdate: Restrict)
+  @@unique([company_id, project_id, revision_no])
+  @@map("single_line_diagrams")
+  @@schema("solarwise")
+}

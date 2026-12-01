@@ -1,0 +1,105 @@
+// Disposable local UI smoke test. Run via verify:release:browser, which owns the API and Vite preview.
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {mkdir,writeFile} from 'node:fs/promises';
+import dotenv from 'dotenv';
+import {chromium} from 'playwright';
+import {assertDisposable} from '../scripts/test-environment.mjs';
+dotenv.config();assertDisposable(process.env);
+const base=process.env.APP_ORIGIN,suffix=randomUUID().slice(0,8),project='Browser solar '+suffix,client='Browser client '+suffix,requirement='Urgent cable requirement '+suffix;
+const browser=await chromium.launch({headless:true});const context=await browser.newContext({viewport:{width:1280,height:800}});const page=await context.newPage();page.setDefaultTimeout(15000);const exceptions=[];page.on('pageerror',e=>exceptions.push(e.message));
+const btn=(name)=>page.getByRole('button',{name,exact:true});const sidebar=name=>page.locator('aside').getByRole('button',{name,exact:true});const waitText=async(t)=>page.getByText(t,{exact:true}).first().waitFor({state:'visible'});
+let step='Registration';
+try{
+ await page.goto(base);await btn('Create a company').click();
+ await page.getByLabel('Email',{exact:true}).fill(`browser-${suffix}@example.test`);await page.getByLabel('Your name',{exact:true}).fill('Browser supervisor');await page.getByLabel('Company name',{exact:true}).fill('Browser test '+suffix);await page.getByLabel('Company slug',{exact:true}).fill('browser-'+suffix);await page.getByLabel('Password',{exact:true}).fill('Sw!123');
+ await btn('Show password').click();assert.equal(await page.locator('input[name=password]').getAttribute('type'),'text');await btn('Hide password').click();await btn('Create workspace').click();await page.getByRole('heading',{name:'Project control center',exact:true}).waitFor({state:'visible'});
+ step='Create project';
+ await sidebar('Projects').click();await btn('+ New project').click();
+ const drawer=page.getByRole('dialog',{name:'Create project',exact:true});await drawer.waitFor({state:'visible'});
+ await drawer.locator('input[name="name"]').fill(project);
+ // The wrapping label also contains option text; exact getByLabel does not match it.
+ const clientMode=drawer.locator('label').filter({hasText:/^Client method/}).locator('select');
+ await clientMode.selectOption('new');assert.equal(await clientMode.inputValue(),'new');
+ await drawer.locator('input[name="newClientName"]').fill(client);
+ await drawer.locator('input[name="contactPerson"]').fill('Site contact');
+ await drawer.locator('select[name="application"]').selectOption('COMMERCIAL');
+ await drawer.locator('select[name="systemType"]').selectOption('ON_GRID');
+ // Site name (defaults to project name) is the visible label; use the stable field name.
+ await drawer.locator('input[name="siteName"]').fill('Test roof');
+ await drawer.locator('input[name="address"]').fill('Test site address');
+ await drawer.locator('input[name="area"]').fill('Test area');
+ await drawer.getByRole('button',{name:'Create project',exact:true}).click();
+ await drawer.waitFor({state:'hidden'});
+ await page.locator('.pw-header').getByRole('heading',{name:project,exact:true}).waitFor({state:'visible'});
+ await page.locator('.pw-context').getByText(client,{exact:true}).waitFor({state:'visible'});
+ await page.locator('.pw-site-list').getByText('Test roof',{exact:true}).waitFor({state:'visible'});
+ const sectionNav=page.getByRole('navigation',{name:'Project sections'});
+ step='Site readiness and linked task';
+ const readiness=page.getByRole('region',{name:'Site readiness',exact:true});
+ await readiness.getByText('No open site task recorded.').waitFor();
+ await readiness.getByRole('button',{name:'Add task'}).click();
+ const fieldTask=page.getByRole('dialog',{name:'New site task'});
+ await fieldTask.getByLabel('Task name').waitFor({state:'visible'});
+ assert.equal(await fieldTask.locator('input:visible,select:visible,textarea:visible').count(),1);
+ await fieldTask.getByText('Add details',{exact:true}).click();
+ await fieldTask.getByLabel('Due date').fill('2027-04-01');
+ await fieldTask.getByText('Add details',{exact:true}).click();
+ await fieldTask.getByLabel('Task name').fill('Confirm roof access');
+ await fieldTask.getByRole('button',{name:'Save task'}).click();
+ await fieldTask.waitFor({state:'hidden'});
+ await btn('Start project').click();
+ const summary=readiness.getByRole('button',{name:/Test roof.*Confirm roof access/});
+ await summary.click();
+ await readiness.getByText('Due 2027-04-01').waitFor();
+ await readiness.getByRole('button',{name:'Open task · Confirm roof access'}).click();
+ const focused=page.locator('article.rc8-focused');
+ await focused.getByRole('button',{name:'Update status'}).click();
+ await focused.locator('select').first().selectOption('BLOCKED');
+ await focused.getByLabel('Reason (required)').fill('Permit pending');
+ const [blockedResponse]=await Promise.all([
+  page.waitForResponse(r=>r.request().method()==='POST'&&r.url().endsWith('/status')),
+  focused.getByRole('button',{name:'Record progress',exact:true}).click()
+ ]);
+ assert.equal(blockedResponse.status(),201);
+ await sectionNav.getByRole('button',{name:'Overview',exact:true}).click();
+ await summary.click();
+ await readiness.getByText('Permit pending',{exact:true}).waitFor();
+ await readiness.getByLabel('Work notes (optional)').fill('Permit signed');
+ await readiness.getByRole('button',{name:'Resume task'}).click();
+ await readiness.getByRole('button',{name:/Confirm roof access.*In progress/}).waitFor();
+ assert.equal(await readiness.getByRole('button',{name:'Resume task'}).count(),0);
+ await summary.click();
+ await readiness.getByRole('button',{name:'Open task · Confirm roof access'}).click();
+ await focused.getByText('Task history',{exact:true}).click();
+ await focused.getByText('Permit signed',{exact:true}).waitFor();
+ await focused.getByText('Permit pending',{exact:true}).waitFor();
+ step='Create urgent workflow requirement';
+ await sectionNav.getByRole('button',{name:'Workflow',exact:true}).click();
+ const requirementPanel=page.locator('section.panel').filter({has:page.getByRole('heading',{name:'Add to-do / technical requirement',exact:true})});
+ await requirementPanel.waitFor({state:'visible'});
+ await requirementPanel.locator('select[name="stageId"]').selectOption({label:'Project Registration'});
+ await requirementPanel.locator('input[name="title"]').fill(requirement);
+ await requirementPanel.locator('select[name="priority"]').selectOption('URGENT');
+ await requirementPanel.getByRole('button',{name:'Add requirement',exact:true}).click();await waitText(requirement);
+ step='Daily activity views';
+ await sectionNav.getByRole('button',{name:'Daily Activities',exact:true}).click();await page.getByRole('heading',{name:'Site activity log',exact:true}).waitFor({state:'visible'});
+ for(const mode of ['Weekly','Calendar','Photos','Table','Timeline']){const toggle=page.getByRole('group',{name:'Activity view'}).getByRole('button',{name:mode,exact:true});await toggle.click();assert.equal(await toggle.getAttribute('aria-pressed'),'true');}
+ step='Dashboard requirements queue';
+ await sidebar('Dashboard').click();await page.getByRole('heading',{name:'Project control center',exact:true}).waitFor({state:'visible'});await btn('View all requirements').click();await page.getByRole('heading',{name:'All project requirements',exact:true}).waitFor({state:'visible'});
+ const queueRows=page.locator('.dash-area section').filter({has:page.getByRole('heading',{name:'All project requirements',exact:true})}).locator('table tbody tr');const urgentRow=queueRows.filter({hasText:requirement});
+ try{await urgentRow.waitFor({state:'visible'});assert.equal(await urgentRow.count(),1);await urgentRow.getByRole('cell',{name:'URGENT',exact:true}).waitFor({state:'visible'});assert.ok((await queueRows.first().innerText()).includes(requirement),'Urgent requirement must be first in the queue');}catch(error){console.error('Dashboard queue diagnostics:',JSON.stringify({alerts:await page.locator('.dash-area [role="alert"]').allTextContents(),rows:await queueRows.allTextContents()}));throw error;}
+ step='Mobile overflow';
+ await page.setViewportSize({width:390,height:844});await page.waitForTimeout(200);const widths=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,client:document.documentElement.clientWidth}));assert.ok(widths.scroll<=widths.client+2,`Mobile page overflow: ${JSON.stringify(widths)}`);
+ step='Sign out and browser exceptions';
+ await btn('Sign out').click();await page.getByRole('heading',{name:'Sign in',exact:true}).waitFor();assert.deepEqual(exceptions,[]);console.log('Browser smoke passed: register, client, project, priority, timeline views, dashboard, mobile width, sign out.');
+}catch(e){
+ console.error('Browser acceptance failed at step:',step);
+ await mkdir('test-results',{recursive:true});
+ await page.screenshot({path:'test-results/browser-failure.png',fullPage:true}).catch(()=>{});
+ const diagnostics=await page.evaluate(()=>({path:location.pathname,headings:Array.from(document.querySelectorAll('h1,h2,h3')).map(e=>e.textContent),alerts:Array.from(document.querySelectorAll('[role=alert],.error')).map(e=>e.textContent),dialogs:Array.from(document.querySelectorAll('dialog[open]')).map(e=>({labels:Array.from(e.querySelectorAll('label')).map(l=>l.textContent),fields:Array.from(e.querySelectorAll('input,select')).map(f=>({name:f.getAttribute('name'),type:f.tagName==='SELECT'?'select':f.getAttribute('type')}))}))})).catch(()=>({unavailable:true}));
+ const detail={step,error:String(e),diagnostics,pageErrors:exceptions};
+ await writeFile('test-results/browser-failure.json',JSON.stringify(detail,null,2)+'\n').catch(()=>{});
+ console.error('Browser diagnostics:',JSON.stringify(detail));
+ throw e;
+}finally{await browser.close();}

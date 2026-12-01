@@ -1,0 +1,38 @@
+# SolarWise RC11 — Designer Enhancements 1
+
+A targeted in-place update for the locally verified RC11. No database migration, npm dependency change, change to string membership or MPPT mapping, or project-data conversion. Existing manual cable waypoints continue to be read. Automatic home-run paths now display explicit outward leads at both source and inverter, and finish at the exact assigned physical input; routing remains schematic, not measured cable length or installation certification. Published/approved designs stay read-only: choose Edit as new draft before changing any path. View, line weight, labels, focus and locks are session controls, available independently of saved electrical topology.
+
+## Cable controls
+
+1. Open a drawing in Visual solar designer. Choose **Wiring / polarity** or **String sequence / colors**.
+2. In the new presentation toolbar, choose **Active string**, or click a positive/negative home-run line in Select/move mode. Select polarity with **Cable polarity**. Assigned inverter ports display the string name and polarity outside the port column; positive is red, negative dark. Choose full or compact labels depending on drawing density. Each occupied port has a ring. START/END markers ring the exact first negative/last positive terminal, with sequence markers when enabled.
+3. On an editable draft, click **Edit cable path**. Round handles appear at the center of each movable orthogonal segment of the selected polarity. Drag a horizontal segment vertically or a vertical segment horizontally. The route previews as you drag; release commits one undoable edit. Elbows are inserted as needed. The short terminal approaches remain anchored. Square handles on stored bends move individual coordinates. Existing Route +/− tools and numeric bend editor remain available. Turn off Edit cable path when finished.
+4. **Reset selected cable** resets only the active polarity to automatic routing; existing connections and the other polarity stay unchanged. The existing Reset cable routes control resets both polarities. Undo/Redo restore saved-in-memory route geometry during editing. Save the draft and reopen to verify route persistence, then publish only if appropriate. Check actual electrical clearances and warnings. Manual cable routing does not calculate cable lengths or prevent every possible schematic crossing.
+5. **Focus string** dims other panels, series overlays and DC home runs. Use line weight and full/compact/hidden labels to improve legibility. Turn focus off for a complete installation drawing. START/END markers, string sequence, and drawing layers can be toggled. Structure dimension text is kept upright on rotated layouts.
+
+## Export / print
+
+Choose A4 or A3 landscape. Set current view, layer visibility, labels and focus as desired. Under **Locks & print options**, choose grid and legend. The shared PNG and print sheet uses actual visible drawing bounds instead of the on-screen zoom or viewport, excludes navigation/editor controls, and separates revision/status, system summary and sheet date/page information into fixed title block cells. The sheet marks unsaved changes and schematic/not-to-print-scale status. Very long display strings are shortened to fit their cells; the application continues to retain full names. PNG is sized 2770×1900 (A4) or 4000×2770 (A3). Print/PDF opens a preview; click **Print / Save as PDF**, select matching landscape size and disable browser Headers and footers. The browser controls PDF generation; vector preservation is not guaranteed. Preview both sizes before issuing a drawing.
+
+## Editing productivity
+
+Copy structures now accepts an explicit structure selection or all panels belonging to a structure. Partial panel selections cannot accidentally copy an entire structure. Paste retains geometry, spacing, catalog references and physical dimensions; no electrical connections or duplicate IDs are copied. Existing alignment, distribution and keyboard controls remain. Locks in **Locks & print options** protect structures/panels, inverters or string wiring separately (including undo and redo while locked). A string-wiring lock protects the stored wiring and waypoints, not the automatic movement of endpoints when an unlocked component is moved. Session locks are not persisted as permissions and do not replace tenant authorization. Reopening a revision resets locks.
+
+## Manual acceptance checklist
+
+Use your actual Falcon City drawing as a reference, but edit a NEW draft copy of the published revision. Do not replace the approved working design just to test this update.
+
+- Verify the same 36 modules, two strings, 22.320 kWp and MPPT/PV assignments before and after opening the saved drawing. Confirm no reordering or lost cable endpoints.
+- At the inverter, check String 1 + enters its own assigned positive terminal with a distinct short approach and recognizable label. Check all four home runs, including the negative ends. Also check a rotated inverter in a disposable drawing.
+- Select String 1 positive, drag an interior segment, then a bend. Confirm no other string/path/polarity or assigned terminal changes. Undo and redo; reset only the positive route; save/reopen. Repeat for the negative path. Try a straight automatic route as well.
+- Check selection/focus on published drawings without editing them. Check that locking prevents moves and route edits; unlock and retry. Copy a complete structure via selected panels and confirm the paste is geometrically independent and unconnected.
+- Preview A4 and A3; verify the title block's right column, labels, long routes, rotated dimensions, page count, and margins. Turn off focus for the complete sheet. Verify no browser timestamp or about:blank footer when browser headers/footers are disabled. Compare PNG output.
+- Verify existing roof calibration, project design integration, existing string/MPPT drag and drop, installation view, undo/redo and normal project navigation. Run `npm run verify:final` after the manual check, with regular API/web stopped.
+
+## Rollback
+
+Save/reopen checks should first be done on a new draft copy. To undo the source patch, stop app services. The installer prints a backup directory. Restore `apps/web/src/designer.tsx`, `apps/web/src/designer.css` and `INSTALLATION.md` from that directory using the same relative paths; remove the new `apps/web/src/designer-presentation.ts`, `apps/web/src/designer-sheet.ts`, `tests/designer-presentation.test.mjs` and this guide if they did not exist before applying. Do not touch the database, dependencies or `.env`. Build and restart. Existing stored routes use the same waypoint schema, but the original renderer displays the old automatic routing. No migration or schema rollback is needed.
+
+## Verification scope
+
+221 unit tests (209 existing plus 12 new) passed on the archived RC11 source with this patch. New helpers were checked with TypeScript strict checking; TSX was syntax-transpiled. A separate Chromium fixture exercised the real shared export helper, SVG serialization, PNG decode at both sizes, and one-page A4/A3 landscape PDF generation with browser headers/footers disabled. This was a sample layout, not a test of the full React application or the user’s saved design. The upgraded dependency tree, Windows installer, live browser editor interactions and full integration checks must still be validated on the user's machine. Features intentionally not included: arbitrary manual inter-panel series routing, custom dash styles, panel renumbering, electrical wiring clipboard, mounting estimates, automatic cable-length calculation, new engineering simulation and BOM automation.

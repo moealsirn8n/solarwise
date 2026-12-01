@@ -1,0 +1,21 @@
+# UI-07.2 — Equipment and saved drawing cleanup
+
+Upgrade from the **resolved UI-07.1** package, with migration 024 applied. No equipment, drawing or private file is deleted automatically by installation.
+
+## Equipment catalog
+Open a model. The Equipment usage section lists accessible current project designs (and the exact equipment revision they use), flags available updates, and separately lists active drafts. Expand Revision history and usage to inspect old drawings, protected references, and revision details. Archived models are not included by default.
+
+Clean up unused archived revisions previews the revision numbers before confirmation. The API checks that every selected revision still belongs to this model, has no project/layout, inventory, document or attachment reference, and is archived, with an active specification or newer archived fallback retained. The operation is transactional: if one check fails, none are removed. Delete unused revision is available for an eligible individual archived revision or the sole unreferenced revision of an unwanted model. Existing active and historical references are preserved. If all revisions are archived, the newest fallback is retained by bulk cleanup. A higher-numbered archived revision is removable when another active specification exists. See UI0721_HOTFIX_GUIDE.md. References outside your project access cannot be listed by name but block deletion.
+
+## Visual Designer
+Saved designs hides archived revisions by default. Remove from saved designs archives a selected non-current, non-approved, non-submitted drawing after confirmation and returns to the current visible design (or a new unsaved drawing if none exists). Include archived allows opening/restoring archived drawings. Delete unused draft permanently deletes an ordinary draft, including an archived draft, if it has no dependent records. The transaction removes the draft's layout, strings, MPPT inputs, routes and equipment rows, checks restrictive foreign keys and records the deletion audit. It is refused for any published/approved/submitted design or current project design. Installation records, test records, requests, BOQs, descendant designs and other dependent records are protected by existing foreign keys. No drawing number is reused after this update's deletion. Removing a drawing from Saved designs is not the same as deleting it permanently; archived published drawings still protect their equipment revisions.
+
+## Falcon City acceptance (do not create new equipment revisions unnecessarily)
+1. Open Equipment and select the SolPlanet inverter. The current project usage section identifies Falcon City and ZamZam if accessible. Confirm Falcon City is now using the corrected revision. Review the exact revision numbers returned by your database, not an assumed number.
+2. Confirm the displayed latest specifications and that the project design's MPPT validation no longer reports missing limits. Review other electrical checks independently.
+3. Preview Clean up unused archived revisions, inspect its list, and confirm only if you want to remove them. Current and historical references remain protected.
+4. In Falcon City Designer, select an unwanted non-current draft and Delete unused draft only if it truly is disposable. For an obsolete published drawing, use Remove from saved designs if allowed; it remains in history. Include archived is off by default, including after removal. Check the current project design remains unchanged.
+5. Return to Equipment and review usage again. Removing the last draft reference can make an older revision eligible for cleanup, but any published/history reference still protects it.
+
+## Verification
+The 322 unit and static tests and changed TypeScript syntax checks passed in the packaging environment. Added disposable integration assertions cover tenant isolation, stale row versions, protected published drawings, draft removal, numbering and atomic cleanup. These integration tests, real PostgreSQL migration, full npm build, Windows installer execution and browser acceptance have not run here. Run the commands in INSTALLATION.md locally; never run disposable integration tests against real project data.

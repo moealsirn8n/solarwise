@@ -1,0 +1,48 @@
+// Run against a disposable local database AND private file root. Creates test records/files.
+import assert from 'node:assert/strict';import {randomUUID} from 'node:crypto';import dotenv from 'dotenv';
+dotenv.config();if(process.env.SOLARWISE_TEST_DISPOSABLE!=='1')throw Error('Disposable local database required');for(const k of ['DATABASE_URL','AUTH_DATABASE_URL']){const u=new URL(process.env[k]??'');if(!['127.0.0.1','localhost'].includes(u.hostname)||u.pathname!=='/solarwise')throw Error('Only local solarwise');}
+const suffix=randomUUID().slice(0,8),base='http://127.0.0.1:3000/api/v1',actors={};
+async function call(who,path,method='GET',body,version){const a=actors[who]??={};const r=await fetch(base+path,{method,headers:{Origin:process.env.APP_ORIGIN,...(a.cookie?{Cookie:a.cookie}:{}),...(method==='GET'?{}:{'Content-Type':'application/json','X-CSRF-Token':a.csrf??'','Idempotency-Key':randomUUID(),...(version?{'If-Match':`"${version}"`}:{})})},body:body?JSON.stringify(body):undefined});const cookie=r.headers.get('set-cookie');if(cookie)a.cookie=cookie.split(';')[0];if(r.headers.get('content-type')?.includes('application/json')){const v=await r.json();if(v.data?.csrfToken)a.csrf=v.data.csrfToken;return {status:r.status,data:v.data,error:v.error,page:v.page};}return {status:r.status,bytes:Buffer.from(await r.arrayBuffer()),headers:r.headers};}
+const ok=(r,status=200)=>{assert.equal(r.status,status,JSON.stringify(r.error));return r.data;};
+for(const who of ['a','b'])ok(await call(who,'/auth/register','POST',{email:`ui07-${who}-${suffix}@example.test`,password:'SolarWise-long-password-1',displayName:who,companyName:'UI07 '+who,slug:`ui07-${who}-${suffix}`,timezone:'Asia/Dubai',currency:'AED'}),201);
+const c=ok(await call('a','/clients','POST',{name:'Client'}),201);
+const p=ok(await call('a','/projects','POST',{clientId:c.id,name:'Site test',application:'COMMERCIAL',systemType:'ON_GRID',site:{name:'Roof',address:'Test site'}}),201);
+const path='/projects/'+p.id, sites=path+'/sites';
+const first=ok(await call('a',sites))[0];
+const url='https://www.google.com/maps?q=24.45,54.38';
+let extra=ok(await call('a',sites,'POST',{name:'Unused roof',address:'Test site 2',googleMapsUrl:url,latitude:24.45,longitude:54.38}),201);
+assert.equal(extra.googleMapsUrl,url);
+assert.notEqual((await call('b',sites+'/'+extra.id+'/delete','POST',{},extra.rowVersion)).status,201);
+assert.equal((await call('a',sites+'/'+extra.id+'/delete','POST',{},extra.rowVersion+1)).status,412);
+const updated=ok(await call('a',sites+'/'+extra.id,'PATCH',{area:'Test area'},extra.rowVersion));assert.equal(updated.googleMapsUrl,url);
+assert.equal(ok(await call('a',sites+'/'+extra.id+'/delete','POST',{},updated.rowVersion),201).deleted,true);
+assert.ok(!(ok(await call('a',sites))).some(s=>s.id===extra.id));
+ok(await call('a',path+'/start','POST',{},p.rowVersion),201);
+assert.equal((await call('a',sites+'/'+first.id+'/delete','POST',{},first.rowVersion)).status,409);
+const used=ok(await call('a',sites,'POST',{name:'Used roof',address:'Test site 3'}),201);
+const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dubai',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(p=>[p.type,p.value]));
+const date=parts.year+'-'+parts.month+'-'+parts.day;
+ok(await call('a','/activities','POST',{activityDate:date,activityTime:null,title:'Site evidence',category:'Installation',description:'Linked record',siteId:used.id}),201);
+assert.equal((await call('a',sites+'/'+used.id+'/delete','POST',{},used.rowVersion)).status,409);
+assert.ok(ok(await call('a',sites)).some(s=>s.id===used.id));
+console.log('UI07 disposable map, site CRUD, tenant isolation, concurrency and deletion guards passed');
+const readinessPath=path+'/site-operations/readiness';
+const taskPath=path+'/site-operations/tasks';
+const readSites=async()=>ok(await call('a',readinessPath));
+assert.equal((await call('b',readinessPath)).status,404);
+assert.ok((await readSites()).every(s=>s.taskId===null));
+const owner=ok(await call('a',path+'/site-operations/options')).memberId;
+const later=ok(await call('a',taskPath,'POST',{siteId:first.id,title:'Later task',dueDate:'2027-04-02'}),201);
+let nextTask=ok(await call('a',taskPath,'POST',{siteId:first.id,title:'Check roof access',dueDate:'2027-04-01',assignedTo:owner}),201);
+nextTask=ok(await call('a',taskPath+'/'+nextTask.id+'/status','POST',{status:'BLOCKED',notes:'Roof access permit outstanding'},nextTask.rowVersion),201);
+const blocked=(await readSites()).find(s=>s.id===first.id);
+assert.equal(blocked.taskId,nextTask.id);
+assert.equal(blocked.assignee,'a');
+assert.equal(blocked.blockReason,'Roof access permit outstanding');
+assert.equal((await readSites()).find(s=>s.id===used.id).taskId,null);
+assert.equal(ok(await call('a',taskPath+'/'+blocked.taskId)).title,blocked.title);
+nextTask=ok(await call('a',taskPath+'/'+nextTask.id+'/status','POST',{status:'IN_PROGRESS'},nextTask.rowVersion),201);
+assert.equal((await readSites()).find(s=>s.id===first.id).blockReason,null);
+ok(await call('a',taskPath+'/'+nextTask.id+'/status','POST',{status:'COMPLETE'},nextTask.rowVersion),201);
+assert.equal((await readSites()).find(s=>s.id===first.id).taskId,later.id);
+console.log('DASH-01 site queue, owner, source record, blocker clearing and company isolation passed');

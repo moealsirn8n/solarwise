@@ -1,0 +1,23 @@
+# STAGING EXAMPLE. Adjust paths and user, and use the installed Node 22 absolute path.
+[Unit]
+Description=SolarWise staging API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=solarwise
+Group=solarwise
+WorkingDirectory=/srv/solarwise
+ExecStart=/usr/bin/node /srv/solarwise/apps/api/dist/main.js
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/srv/solarwise/private-files
+
+[Install]
+WantedBy=multi-user.target

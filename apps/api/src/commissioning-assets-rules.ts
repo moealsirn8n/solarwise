@@ -1,0 +1,3 @@
+export function assetDateError(start:string|null,end:string|null){return start&&end&&start>end?'Warranty end cannot precede warranty start':null;}
+export function capacityError(quantity:number,active:number){return !Number.isFinite(quantity)||quantity<1||active>=Math.floor(quantity)?'All equipment units in this approved revision are already registered':null;}
+export function testCounts(rows:{required:boolean,result:string|null}[]){return {total:rows.length,required:rows.filter(r=>r.required).length,requiredPassed:rows.filter(r=>r.required&&r.result==='PASS').length,failed:rows.filter(r=>r.result==='FAIL').length,pending:rows.filter(r=>!r.result).length};}

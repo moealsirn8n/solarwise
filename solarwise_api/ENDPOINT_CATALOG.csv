@@ -1,0 +1,270 @@
+﻿Phase,Module,Scope,Method,Path,Permission,Request fields / query,Success payload,Primary baseline tables,Validation and business rule
+1,Auth,public,POST,/api/v1/auth/register,PUBLIC,email! password! displayName! companyName! slug! timezone! currency!,session + company summary,users; companies; company_members; roles; role_permissions,Atomic provisioning; hash password; generic duplicate handling.
+1,Auth,public,POST,/api/v1/auth/login,PUBLIC,email! password!,session + own memberships,users; company_members,Rate limit and rotate secure session.
+1,Auth,public,POST,/api/v1/auth/accept-invite,PUBLIC,token! password? displayName?,membership confirmation,membership_invites; users; company_members,"Existing account must authenticate; one-time unexpired token, email match."
+1,Auth,session,GET,/api/v1/auth/me,SESSION,—,own identity + memberships,users; company_members; companies,Own records only.
+1,Auth,session,POST,/api/v1/auth/select-company,SESSION,companyId!,session + active member,company_members; companies,"Check active membership, rotate session/context; no tenant data via input alone."
+1,Auth,session,POST,/api/v1/auth/logout,SESSION,—,204,—,Revoke session and clear cookie.
+1,Auth,session,GET,/api/v1/auth/csrf,SESSION,—,csrfToken,—,No-store; synchronizer token.
+1,Health,public,GET,/api/v1/health/live,PUBLIC,—,status,—,No internal details.
+1,Health,internal,GET,/api/v1/health/ready,INTERNAL,—,status,—,Restricted operational readiness; no tenant details.
+1,Company,company,GET,/api/v1/company,company.read,—,company,companies,Active tenant only.
+1,Company,company,PATCH,/api/v1/company,company.manage,name? timezone? currency? settings?,company,companies,Currency changes restricted after financial records exist; validate IANA zone.
+1,Company,company,GET,/api/v1/company/members,member.read,status? roleId? search? limit? cursor?,list,company_members; roles,Never global account list.
+1,Company,company,GET,/api/v1/company/members/{memberId},member.read,—,membership,company_members,Active tenant only.
+1,Company,company,POST,/api/v1/company/invites,member.invite,email! roleId! expiresInHours?,invite metadata,membership_invites,No plaintext token in response; email delivery controlled.
+1,Company,company,GET,/api/v1/company/invites,member.invite,limit? cursor?,list,membership_invites,No token hashes.
+1,Company,company,POST,/api/v1/company/invites/{inviteId}/revoke,member.invite,reason!,invite metadata,membership_invites,Expire atomically; cannot revoke accepted invite.
+1,Company,company,PATCH,/api/v1/company/members/{memberId},member.manage,displayName? roleId?,membership,company_members,Protect owner; cannot escalate grant.
+1,Company,company,POST,/api/v1/company/members/{memberId}/suspend,member.manage,reason!,membership,company_members,Revoke access; preserve history.
+1,Company,company,POST,/api/v1/company/members/{memberId}/reactivate,member.manage,reason!,membership,company_members,Active account required.
+1,Company,company,POST,/api/v1/company/members/{memberId}/deactivate,member.manage,reason!,membership,company_members,Protect last owner; preserve history.
+1,Company,company,GET,/api/v1/company/permissions,role.read,—,permission catalog,permissions,Read-only system catalog.
+1,Company,company,GET,/api/v1/company/roles,role.read,limit? cursor?,list,roles; role_permissions,Company role definitions.
+1,Company,company,POST,/api/v1/company/roles,role.manage,name! description? permissionCodes!,role,roles; role_permissions,Atomic grant; protected owner.
+1,Company,company,GET,/api/v1/company/roles/{roleId},role.read,—,role,roles; role_permissions,Company only.
+1,Company,company,PATCH,/api/v1/company/roles/{roleId},role.manage,name? description? permissionCodes?,role,roles; role_permissions,No privilege escalation; invalidate auth cache.
+1,Company,company,POST,/api/v1/company/roles/{roleId}/archive,role.manage,reason!,role,roles,No active members on archived role.
+2,Clients,company,GET,/api/v1/clients,client.read,filters? limit? cursor?,list,clients,Company scope; project-only actors do not get entire client directory.
+2,Clients,company,POST,/api/v1/clients,client.write,name! email? phone? address?,resource,clients,Company scope; project-only actors do not get entire client directory.
+2,Clients,company,GET,/api/v1/clients/{id},client.read,—,resource,clients,Company scope; project-only actors do not get entire client directory.
+2,Clients,company,PATCH,/api/v1/clients/{id},client.write,allowed fields?,resource,clients,Company scope; project-only actors do not get entire client directory.
+2,Clients,company,POST,/api/v1/clients/{id}/archive,client.write,reason!,resource,clients,Archive/deactivate only if references permit; preserve history.
+2,Clients,company,GET,/api/v1/clients/{clientId}/contacts,client.read,filters? limit? cursor?,list,client_contacts,Same company and parent client; contact may be removed only if unreferenced.
+2,Clients,company,POST,/api/v1/clients/{clientId}/contacts,client.write,name! email? phone? position?,resource,client_contacts,Same company and parent client; contact may be removed only if unreferenced.
+2,Clients,company,GET,/api/v1/clients/{clientId}/contacts/{id},client.read,—,resource,client_contacts,Same company and parent client; contact may be removed only if unreferenced.
+2,Clients,company,PATCH,/api/v1/clients/{clientId}/contacts/{id},client.write,allowed fields?,resource,client_contacts,Same company and parent client; contact may be removed only if unreferenced.
+2,Projects,company,GET,/api/v1/projects,project.read,status? application? systemType? managerId? search? limit? cursor?,list,projects; project_members,Filter by assigned projects unless project.read_all.
+2,Projects,company,POST,/api/v1/projects,project.create,clientId! reference! name! application! systemType! description? managerMemberId? startDate? targetDate? workflowVersionId?,project,projects; project_members; project_workflows; project_stages; tasks,Atomic project and optional snapshot; assign creator and manager if eligible.
+2,Projects,project,GET,/api/v1/projects/{projectId},project.read,—,project overview,projects; design_revisions; project_sites,"Only identity, approved technical summary, team."
+2,Projects,project,PATCH,/api/v1/projects/{projectId},project.manage,name? description? clientId? application? systemType? managerMemberId? startDate? targetDate?,project,projects,No status patch; restrict system type changes after approved design.
+2,Projects,project,GET,/api/v1/projects/{projectId}/history,project.read,limit? cursor?,list,project_status_history; audit_logs,Authorized redacted history.
+2,Projects,project,GET,/api/v1/projects/{projectId}/progress,project.read,—,three weighted metrics,project_stages; tasks; document_requirements,Verified metrics only.
+2,Projects,project,POST,/api/v1/projects/{projectId}/start,project.manage,reason?,updated resource,projects; project_status_history,Draft + validated workflow/site/team.
+2,Projects,project,POST,/api/v1/projects/{projectId}/hold,project.manage,reason!,updated resource,projects; project_status_history,Active only.
+2,Projects,project,POST,/api/v1/projects/{projectId}/resume,project.manage,reason!,updated resource,projects; project_status_history,On hold only.
+2,Projects,project,POST,/api/v1/projects/{projectId}/cancel,project.manage,reason!,updated resource,projects; project_status_history,Check obligations and preserve records.
+2,Projects,project,POST,/api/v1/projects/{projectId}/close,project.close,reason?,updated resource,projects; project_status_history,Current mandatory gates/handover/issue checks.
+2,Projects,project,POST,/api/v1/projects/{projectId}/reopen,project.reopen,reason!,updated resource,projects; project_status_history,Audit closure reopening.
+2,Projects,project,POST,/api/v1/projects/{projectId}/archive,project.manage,reason!,updated resource,projects; project_status_history,Only completed/cancelled with retention rules.
+2,Projects,project,GET,/api/v1/projects/{projectId}/sites,project.site.read,filters? limit? cursor?,list,project_sites,Site belongs to project; no delete of historical site.
+2,Projects,project,POST,/api/v1/projects/{projectId}/sites,project.site.write,name! address! latitude? longitude? timezone?,resource,project_sites,Site belongs to project; no delete of historical site.
+2,Projects,project,GET,/api/v1/projects/{projectId}/sites/{id},project.site.read,—,resource,project_sites,Site belongs to project; no delete of historical site.
+2,Projects,project,PATCH,/api/v1/projects/{projectId}/sites/{id},project.site.write,allowed fields?,resource,project_sites,Site belongs to project; no delete of historical site.
+2,Projects,project,GET,/api/v1/projects/{projectId}/members,project.read,limit? cursor?,list,project_members; company_members,Same project.
+2,Projects,project,POST,/api/v1/projects/{projectId}/members,project.assign,memberId! projectRole!,assignment,project_members,Active company member; scope check.
+2,Projects,project,PATCH,/api/v1/projects/{projectId}/members/{assignmentId},project.assign,projectRole? active?,assignment,project_members,Deactivate not delete; preserve assigned tasks and history.
+2,Workflow,company,GET,/api/v1/workflow-templates,workflow.read,filters? limit? cursor?,list,workflow_templates,Create CUSTOM; predefined created by provisioning.
+2,Workflow,company,POST,/api/v1/workflow-templates,workflow.write,name! description?,resource,workflow_templates,Create CUSTOM; predefined created by provisioning.
+2,Workflow,company,GET,/api/v1/workflow-templates/{id},workflow.read,—,resource,workflow_templates,Create CUSTOM; predefined created by provisioning.
+2,Workflow,company,PATCH,/api/v1/workflow-templates/{id},workflow.write,allowed fields?,resource,workflow_templates,Create CUSTOM; predefined created by provisioning.
+2,Workflow,company,POST,/api/v1/workflow-templates/{id}/archive,workflow.write,reason!,resource,workflow_templates,Archive/deactivate only if references permit; preserve history.
+2,Workflow,company,GET,/api/v1/workflow-templates/{templateId}/versions,workflow.read,status? limit? cursor?,list,workflow_versions,Parent template scope.
+2,Workflow,company,POST,/api/v1/workflow-templates/{templateId}/versions,workflow.write,cloneVersionId?,workflow draft,workflow_versions; template_stages; template_tasks; template_gates,Draft only; optional clone immutable source.
+2,Workflow,company,GET,/api/v1/workflow-templates/{templateId}/versions/{versionId},workflow.read,—,workflow graph,workflow_versions; template_stages; template_tasks; template_stage_dependencies; template_task_dependencies; template_gates,Bounded graph under template.
+2,Workflow,company,PUT,/api/v1/workflow-templates/{templateId}/versions/{versionId}/graph,workflow.write,stages! stageDependencies! tasks! taskDependencies! gates!,workflow graph,workflow_versions; template_stages; template_tasks; template_stage_dependencies; template_task_dependencies; template_gates,"Draft only, aggregate ETag, atomic validated graph."
+2,Workflow,company,POST,/api/v1/workflow-templates/{templateId}/versions/{versionId}/publish,workflow.publish,—,updated resource,workflow_versions,Graph DAG and gate validation; immutable published content.
+2,Workflow,company,POST,/api/v1/workflow-templates/{templateId}/versions/{versionId}/retire,workflow.publish,reason!,updated resource,workflow_versions,No new instances; preserve source.
+2,Workflow,project,GET,/api/v1/projects/{projectId}/workflow,project.read,—,project graph,project_workflows; project_stages; tasks; stage_dependencies; task_dependencies; stage_gates,Snapshot source reference.
+2,Workflow,project,POST,/api/v1/projects/{projectId}/workflow,workflow.instantiate,sourceVersionId? name!,project graph,project_workflows; project_stages; tasks; stage_dependencies; task_dependencies; stage_gates,One workflow; published source or custom draft.
+2,Workflow,project,PATCH,/api/v1/projects/{projectId}/workflow,workflow.customize,operations! changeVersion!,project graph,project_workflows; project_stages; tasks; stage_dependencies; task_dependencies; stage_gates,Graph diff atomic; no deletion of referenced history.
+2,Workflow,project,GET,/api/v1/projects/{projectId}/stages,project.read,status? limit? cursor?,list,project_stages,Project only.
+2,Workflow,project,GET,/api/v1/projects/{projectId}/stages/{stageId},project.read,—,stage detail,project_stages; stage_gates; stage_dependencies,Current blockers and gates.
+2,Workflow,project,PATCH,/api/v1/projects/{projectId}/stages/{stageId},workflow.customize,plannedDate? title?,stage,project_stages,Graph weights/dependencies edited through workflow; project lock.
+2,Workflow,project,POST,/api/v1/projects/{projectId}/stages/{stageId}/start,stage.manage,reason?,updated resource,project_stages; stage_history; gate_evaluations,Transition table; mandatory predecessors and gates; audit.
+2,Workflow,project,POST,/api/v1/projects/{projectId}/stages/{stageId}/block,stage.manage,reason!,updated resource,project_stages; stage_history; gate_evaluations,Transition table; mandatory predecessors and gates; audit.
+2,Workflow,project,POST,/api/v1/projects/{projectId}/stages/{stageId}/unblock,stage.manage,reason!,updated resource,project_stages; stage_history; gate_evaluations,Transition table; mandatory predecessors and gates; audit.
+2,Workflow,project,POST,/api/v1/projects/{projectId}/stages/{stageId}/complete,stage.complete,reason?,updated resource,project_stages; stage_history; gate_evaluations,Transition table; mandatory predecessors and gates; audit.
+2,Workflow,project,POST,/api/v1/projects/{projectId}/stages/{stageId}/exclude,stage.manage,reason!,updated resource,project_stages; stage_history; gate_evaluations,Transition table; mandatory predecessors and gates; audit.
+2,Workflow,project,POST,/api/v1/projects/{projectId}/stages/{stageId}/reopen,stage.manage,reason!,updated resource,project_stages; stage_history; gate_evaluations,Transition table; mandatory predecessors and gates; audit.
+2,Workflow,project,GET,/api/v1/projects/{projectId}/stages/{stageId}/gates,project.read,—,gate results,stage_gates; gate_evaluations,Current evaluation read; no stale pass.
+2,Workflow,project,POST,/api/v1/projects/{projectId}/stages/{stageId}/gates/{gateId}/signoff,stage.signoff,reason!,gate evaluation,gate_evaluations; stage_gates,MANUAL_SIGNOFF only; current prerequisites.
+2,Tasks,project,GET,/api/v1/projects/{projectId}/tasks,project.read,stageId? status? assignedTo? category? dueBefore? limit? cursor?,list,tasks,Project scope.
+2,Tasks,project,GET,/api/v1/projects/{projectId}/tasks/{taskId},project.read,—,task detail,tasks; task_dependencies,Current blockers and assignee.
+2,Tasks,project,PATCH,/api/v1/projects/{projectId}/tasks/{taskId},task.assign,assignedTo? dueDate? priority?,task,tasks,Only active assigned project members; no status or verification write.
+2,Tasks,project,GET,/api/v1/projects/{projectId}/tasks/{taskId}/history,project.read,limit? cursor?,list,task_history,Append-only.
+2,Tasks,project,GET,/api/v1/projects/{projectId}/tasks/{taskId}/comments,project.read,limit? cursor?,list,task_comments,Project only.
+2,Tasks,project,POST,/api/v1/projects/{projectId}/tasks/{taskId}/comments,task.work,body!,comment,task_comments,Authorized member; plain text.
+2,Tasks,project,POST,/api/v1/projects/{projectId}/tasks/{taskId}/evidence,task.work,documentVersionId? photoId?,link,task_evidence,Exactly one ready same-project evidence reference.
+2,Tasks,project,POST,/api/v1/projects/{projectId}/tasks/{taskId}/start,task.work,reason?,updated resource,tasks; task_history; stage_history,"Transition table; ownership/coordinator scope, dependency and gate checks."
+2,Tasks,project,POST,/api/v1/projects/{projectId}/tasks/{taskId}/complete,task.work,reason?,updated resource,tasks; task_history; stage_history,"Transition table; ownership/coordinator scope, dependency and gate checks."
+2,Tasks,project,POST,/api/v1/projects/{projectId}/tasks/{taskId}/submit,task.work,reason?,updated resource,tasks; task_history; stage_history,"Transition table; ownership/coordinator scope, dependency and gate checks."
+2,Tasks,project,POST,/api/v1/projects/{projectId}/tasks/{taskId}/verify,task.verify,reason?,updated resource,tasks; task_history; stage_history,"Transition table; ownership/coordinator scope, dependency and gate checks."
+2,Tasks,project,POST,/api/v1/projects/{projectId}/tasks/{taskId}/return,task.verify,reason!,updated resource,tasks; task_history; stage_history,"Transition table; ownership/coordinator scope, dependency and gate checks."
+2,Tasks,project,POST,/api/v1/projects/{projectId}/tasks/{taskId}/block,task.work,reason!,updated resource,tasks; task_history; stage_history,"Transition table; ownership/coordinator scope, dependency and gate checks."
+2,Tasks,project,POST,/api/v1/projects/{projectId}/tasks/{taskId}/unblock,task.work,reason!,updated resource,tasks; task_history; stage_history,"Transition table; ownership/coordinator scope, dependency and gate checks."
+2,Tasks,project,POST,/api/v1/projects/{projectId}/tasks/{taskId}/exclude,task.verify,reason!,updated resource,tasks; task_history; stage_history,"Transition table; ownership/coordinator scope, dependency and gate checks."
+2,Tasks,project,POST,/api/v1/projects/{projectId}/tasks/{taskId}/reopen,task.verify,reason!,updated resource,tasks; task_history; stage_history,"Transition table; ownership/coordinator scope, dependency and gate checks."
+3,Engineering,company,GET,/api/v1/equipment-catalog,engineering.catalog.read,filters? limit? cursor?,list,equipment_catalog; pv_module_specs; inverter_specs; battery_specs,Typed spec subtype; immutable referenced catalog fields; create successor.
+3,Engineering,company,POST,/api/v1/equipment-catalog,engineering.catalog.write,category! manufacturer! model! specs!,resource,equipment_catalog; pv_module_specs; inverter_specs; battery_specs,Typed spec subtype; immutable referenced catalog fields; create successor.
+3,Engineering,company,GET,/api/v1/equipment-catalog/{id},engineering.catalog.read,—,resource,equipment_catalog; pv_module_specs; inverter_specs; battery_specs,Typed spec subtype; immutable referenced catalog fields; create successor.
+3,Engineering,company,PATCH,/api/v1/equipment-catalog/{id},engineering.catalog.write,allowed fields?,resource,equipment_catalog; pv_module_specs; inverter_specs; battery_specs,Typed spec subtype; immutable referenced catalog fields; create successor.
+3,Engineering,company,POST,/api/v1/equipment-catalog/{id}/archive,engineering.catalog.write,reason!,resource,equipment_catalog; pv_module_specs; inverter_specs; battery_specs,Archive/deactivate only if references permit; preserve history.
+3,Engineering,company,POST,/api/v1/equipment-catalog/{id}/revisions,engineering.catalog.write,specs!,catalog revision,equipment_catalog; pv_module_specs; inverter_specs; battery_specs,Clone revision; immutable prior.
+3,Engineering,project,GET,/api/v1/projects/{projectId}/designs,engineering.read,status? limit? cursor?,list,design_revisions,Project design revisions.
+3,Engineering,project,POST,/api/v1/projects/{projectId}/designs,engineering.write,cloneRevisionId? notes?,design draft,design_revisions; project_equipment; mppt_inputs; pv_strings; cable_routes,Manual draft; server source.
+3,Engineering,project,GET,/api/v1/projects/{projectId}/designs/{designId},engineering.read,—,design detail,design_revisions; project_equipment; mppt_inputs; pv_strings; cable_routes,Bounded design graph.
+3,Engineering,project,PUT,/api/v1/projects/{projectId}/designs/{designId}/configuration,engineering.write,dcCapacityKwp? acCapacityKw? mountingType? gridConnection? equipment! mpptInputs! strings! cableRoutes! notes?,draft + validation issues,design_revisions; project_equipment; mppt_inputs; pv_strings; cable_routes,"Draft only; scoped graph, derived totals and overrides."
+3,Engineering,project,GET,/api/v1/projects/{projectId}/designs/{designId}/validation,engineering.read,—,validation result,design_revisions; project_equipment; pv_strings,No automatic compliance approval.
+3,Engineering,project,POST,/api/v1/projects/{projectId}/designs/{designId}/submit,engineering.write,—,updated resource,design_revisions,Valid draft.
+3,Engineering,project,POST,/api/v1/projects/{projectId}/designs/{designId}/approve,engineering.approve,reason?,updated resource,design_revisions,Supersede previous under project lock; reevaluate gates.
+3,Engineering,project,POST,/api/v1/projects/{projectId}/designs/{designId}/reject,engineering.approve,reason!,updated resource,design_revisions,Submitted only.
+3,Inspection,project,GET,/api/v1/projects/{projectId}/inspections,inspection.read,siteId? inspectionType? status? limit? cursor?,list,inspections,Project only.
+3,Inspection,project,POST,/api/v1/projects/{projectId}/inspections,inspection.write,siteId! inspectionType! inspectedAt? notes? details! supersedesId?,inspection,inspections; roof_inspections; electrical_inspections,Typed details match inspection type.
+3,Inspection,project,GET,/api/v1/projects/{projectId}/inspections/{inspectionId},inspection.read,—,inspection detail,inspections; roof_inspections; electrical_inspections; inspection_evidence,Project only.
+3,Inspection,project,PATCH,/api/v1/projects/{projectId}/inspections/{inspectionId},inspection.write,inspectedAt? notes? details?,inspection,inspections; roof_inspections; electrical_inspections,Draft only.
+3,Inspection,project,POST,/api/v1/projects/{projectId}/inspections/{inspectionId}/evidence,inspection.write,documentVersionId? photoId?,link,inspection_evidence,One same-project ready evidence item.
+3,Inspection,project,POST,/api/v1/projects/{projectId}/inspections/{inspectionId}/submit,inspection.write,—,updated resource,inspections,Complete subtype.
+3,Inspection,project,POST,/api/v1/projects/{projectId}/inspections/{inspectionId}/verify,inspection.verify,reason?,updated resource,inspections,Submitted only; supersede prior verified revision on success.
+3,Inspection,project,POST,/api/v1/projects/{projectId}/inspections/{inspectionId}/return,inspection.verify,reason!,updated resource,inspections,Submitted only.
+3,Inspection,project,POST,/api/v1/projects/{projectId}/inspections/{inspectionId}/revise,inspection.write,reason!,updated resource,inspections,Returned to draft; preserve audit.
+3,Files,project,POST,/api/v1/projects/{projectId}/files/upload-intents,file.upload,contentType! byteSize! sha256!,fileId + signed upload,file_objects,Private key generated server-side; size/type limit.
+3,Files,project,POST,/api/v1/projects/{projectId}/files/{fileId}/finalize,file.upload,—,file state,file_objects,"Verify object/checksum, scan, READY or QUARANTINED."
+3,Files,project,GET,/api/v1/projects/{projectId}/files/{fileId}/download,file.read,—,short-lived signed URL,file_objects,Authorize project; READY only; no-store.
+4,Inventory,company,GET,/api/v1/materials,material.read,filters? limit? cursor?,list,materials,Unit fixed if posted/linked; valid catalog reference.
+4,Inventory,company,POST,/api/v1/materials,material.write,code! name! category! unit! manufacturer? model? specifications? equipmentId?,resource,materials,Unit fixed if posted/linked; valid catalog reference.
+4,Inventory,company,GET,/api/v1/materials/{id},material.read,—,resource,materials,Unit fixed if posted/linked; valid catalog reference.
+4,Inventory,company,PATCH,/api/v1/materials/{id},material.write,allowed fields?,resource,materials,Unit fixed if posted/linked; valid catalog reference.
+4,Inventory,company,POST,/api/v1/materials/{id}/archive,material.write,reason!,resource,materials,Archive/deactivate only if references permit; preserve history.
+4,Procurement,company,GET,/api/v1/suppliers,procurement.read,filters? limit? cursor?,list,suppliers,Company-wide scope.
+4,Procurement,company,POST,/api/v1/suppliers,procurement.write,name! email? phone? address?,resource,suppliers,Company-wide scope.
+4,Procurement,company,GET,/api/v1/suppliers/{id},procurement.read,—,resource,suppliers,Company-wide scope.
+4,Procurement,company,PATCH,/api/v1/suppliers/{id},procurement.write,allowed fields?,resource,suppliers,Company-wide scope.
+4,Procurement,company,POST,/api/v1/suppliers/{id}/archive,procurement.write,reason!,resource,suppliers,Archive/deactivate only if references permit; preserve history.
+4,Inventory,company,GET,/api/v1/stock-locations,inventory.location.read,filters? limit? cursor?,list,stock_locations,Company-wide inventory administrator; scope ownership and empty-balance archive.
+4,Inventory,company,POST,/api/v1/stock-locations,inventory.location.write,name! scope! projectId? siteId? address?,resource,stock_locations,Company-wide inventory administrator; scope ownership and empty-balance archive.
+4,Inventory,company,GET,/api/v1/stock-locations/{id},inventory.location.read,—,resource,stock_locations,Company-wide inventory administrator; scope ownership and empty-balance archive.
+4,Inventory,company,PATCH,/api/v1/stock-locations/{id},inventory.location.write,allowed fields?,resource,stock_locations,Company-wide inventory administrator; scope ownership and empty-balance archive.
+4,Inventory,company,POST,/api/v1/stock-locations/{id}/archive,inventory.location.write,reason!,resource,stock_locations,Archive/deactivate only if references permit; preserve history.
+4,Inventory,project,GET,/api/v1/projects/{projectId}/stock-locations,inventory.project_read,limit? cursor?,list,stock_locations,Own project exclusive locations only.
+4,Inventory,company,GET,/api/v1/stock-positions,inventory.company_read,locationId? materialId? limit? cursor?,list,stock_positions,Company inventory permission; no writes.
+4,Inventory,project,GET,/api/v1/projects/{projectId}/stock-positions,inventory.project_read,locationId? materialId? limit? cursor?,list,stock_positions; stock_locations,Own exclusive locations only; shared availability exposed by specific authorized reservation check.
+4,Inventory,project,GET,/api/v1/projects/{projectId}/material-register,inventory.project_read,materialId? limit? cursor?,BOQ quantity metrics,boq_lines; boq_items; stock_movement_lines; reservation_events; purchase_order_items,"Net movements, stable line attribution, costs specifically gated."
+4,BOQ,project,GET,/api/v1/projects/{projectId}/boq-revisions,inventory.project_read,status? limit? cursor?,list,boq_revisions,Project only.
+4,BOQ,project,POST,/api/v1/projects/{projectId}/boq-revisions,boq.write,cloneRevisionId? designRevisionId?,draft,boq_revisions; boq_items,Stable BOQ lines; current design link.
+4,BOQ,project,GET,/api/v1/projects/{projectId}/boq-revisions/{revisionId},inventory.project_read,—,BOQ detail,boq_revisions; boq_items; boq_lines,Cost permission.
+4,BOQ,project,PUT,/api/v1/projects/{projectId}/boq-revisions/{revisionId}/items,boq.write,items!,draft,boq_items; boq_lines; boq_revisions,"Draft only; stable existing line or new code/material, positive quantities."
+4,BOQ,project,POST,/api/v1/projects/{projectId}/boq-revisions/{revisionId}/approve,boq.approve,reason?,updated resource,boq_revisions,Approved quantities and current design; supersede prior.
+4,BOQ,project,POST,/api/v1/projects/{projectId}/boq-revisions/{revisionId}/reject,boq.approve,reason!,updated resource,boq_revisions,Draft only; preserve history.
+4,Procurement,company,GET,/api/v1/purchase-orders,procurement.read,status? limit? cursor?,list,purchase_orders,Company-wide privileged scope.
+4,Procurement,company,POST,/api/v1/purchase-orders,procurement.write,supplierId! reference! currency! items!,draft,purchase_orders; purchase_order_items,Validate source and line scope.
+4,Procurement,company,GET,/api/v1/purchase-orders/{id},procurement.read,—,detail,purchase_orders; purchase_order_items,Cost fields gated.
+4,Procurement,company,PATCH,/api/v1/purchase-orders/{id},procurement.write,allowed header fields? items?,draft,purchase_orders; purchase_order_items,Draft only; aggregate lock.
+4,Procurement,company,GET,/api/v1/goods-receipts,inventory.company_read,status? limit? cursor?,list,goods_receipts,Company-wide privileged scope.
+4,Procurement,company,POST,/api/v1/goods-receipts,inventory.receipt,purchaseOrderId? reference! supplierDeliveryReference? receivedAt? items!,draft,goods_receipts; goods_receipt_items,Validate source and line scope.
+4,Procurement,company,GET,/api/v1/goods-receipts/{id},inventory.company_read,—,detail,goods_receipts; goods_receipt_items,Cost fields gated.
+4,Procurement,company,PATCH,/api/v1/goods-receipts/{id},inventory.receipt,allowed header fields? items?,draft,goods_receipts; goods_receipt_items,Draft only; aggregate lock.
+4,Procurement,company,POST,/api/v1/purchase-orders/{id}/approve,procurement.approve,reason?,updated resource,purchase_orders,Draft valid.
+4,Procurement,company,POST,/api/v1/purchase-orders/{id}/order,procurement.write,orderedAt?,updated resource,purchase_orders,Approved only.
+4,Procurement,company,POST,/api/v1/purchase-orders/{id}/cancel,procurement.approve,reason!,updated resource,purchase_orders,No posted receipt; no partial cancellation.
+4,Procurement,company,POST,/api/v1/goods-receipts/{id}/post,inventory.post,reason?,updated resource,goods_receipts; goods_receipt_items; stock_movements; stock_movement_lines; stock_positions,Validate PO outstanding; atomic receipt.
+4,Procurement,company,POST,/api/v1/goods-receipts/{id}/cancel,inventory.receipt,reason!,updated resource,goods_receipts; goods_receipt_items; stock_movements; stock_movement_lines; stock_positions,Draft only; posted uses reversal.
+4,Inventory,project,GET,/api/v1/projects/{projectId}/reservations,inventory.project_read,status? materialId? limit? cursor?,list,stock_reservations,Own project only.
+4,Inventory,project,POST,/api/v1/projects/{projectId}/reservations,inventory.reserve,locationId! materialId! quantity! boqLineId?,reservation,stock_reservations; reservation_events; stock_positions,Lock position; reserve not physical movement.
+4,Inventory,project,POST,/api/v1/projects/{projectId}/reservations/{reservationId}/release,inventory.reserve,quantity! reason!,reservation,stock_reservations; reservation_events; stock_positions,Bounded available outstanding; no on-hand change.
+4,Inventory,project,GET,/api/v1/projects/{projectId}/material-issues,inventory.project_read,status? limit? cursor?,list,material_issues,Own project only.
+4,Inventory,project,POST,/api/v1/projects/{projectId}/material-issues,inventory.issue,reference! sourceLocationId! destinationLocationId! items!,draft,material_issues; material_issue_items,"Shared to own project, line IDs scoped."
+4,Inventory,project,GET,/api/v1/projects/{projectId}/material-issues/{issueId},inventory.project_read,—,detail,material_issues; material_issue_items,Own project only.
+4,Inventory,project,PATCH,/api/v1/projects/{projectId}/material-issues/{issueId},inventory.issue,items? sourceLocationId? destinationLocationId?,draft,material_issues; material_issue_items,Draft only.
+4,Inventory,project,POST,/api/v1/projects/{projectId}/material-issues/{issueId}/post,inventory.post,—,updated resource,material_issues; material_issue_items; stock_movements; stock_movement_lines; reservation_events; stock_positions,Atomic issue and reservation consumption.
+4,Inventory,project,POST,/api/v1/projects/{projectId}/material-issues/{issueId}/cancel,inventory.issue,reason!,updated resource,material_issues; material_issue_items; stock_movements; stock_movement_lines; reservation_events; stock_positions,Draft only.
+4,Inventory,company,POST,/api/v1/stock-movements/transfer,inventory.transfer,reference! lines! reason?,posted movement,stock_movements; stock_movement_lines; stock_positions,Positive quantities; valid movement direction/scope; locks and immutable ledger.
+4,Inventory,company,POST,/api/v1/stock-movements/adjust-in,inventory.adjust,reference! lines! reason!,posted movement,stock_movements; stock_movement_lines; stock_positions,Positive quantities; valid movement direction/scope; locks and immutable ledger.
+4,Inventory,company,POST,/api/v1/stock-movements/adjust-out,inventory.adjust,reference! lines! reason!,posted movement,stock_movements; stock_movement_lines; stock_positions,Positive quantities; valid movement direction/scope; locks and immutable ledger.
+4,Inventory,project,POST,/api/v1/projects/{projectId}/stock-movements/install,inventory.install,reference! lines! reason?,posted movement,stock_movements; stock_movement_lines; stock_positions,Positive quantities; valid movement direction/scope; locks and immutable ledger.
+4,Inventory,project,POST,/api/v1/projects/{projectId}/stock-movements/return,inventory.return,reference! lines! reason!,posted movement,stock_movements; stock_movement_lines; stock_positions,Positive quantities; valid movement direction/scope; locks and immutable ledger.
+4,Inventory,company,GET,/api/v1/stock-movements,inventory.company_read,kind? materialId? dateFrom? dateTo? limit? cursor?,list,stock_movements; stock_movement_lines,Scope-filtered ledger.
+4,Inventory,company,GET,/api/v1/stock-movements/{movementId},inventory.company_read,—,movement detail,stock_movements; stock_movement_lines,No cross-project lines.
+4,Inventory,project,GET,/api/v1/projects/{projectId}/stock-movements,inventory.project_read,kind? materialId? dateFrom? dateTo? limit? cursor?,list,stock_movements; stock_movement_lines,Scope-filtered ledger.
+4,Inventory,project,GET,/api/v1/projects/{projectId}/stock-movements/{movementId},inventory.project_read,—,movement detail,stock_movements; stock_movement_lines,No cross-project lines.
+4,Inventory,company,POST,/api/v1/stock-movements/{movementId}/reverse,inventory.reverse,reference! reason!,reversal,stock_movements; stock_movement_lines; stock_positions; reservation_events,Exact full reversal once; downstream constraints; project and source policy.
+4,Inventory,company,GET,/api/v1/inventory/reconciliation,inventory.reconcile,locationId? materialId? limit? cursor?,discrepancy list,stock_positions; stock_movement_lines; reservation_events,Privileged read; no overwrite.
+5,Reports,project,GET,/api/v1/projects/{projectId}/daily-reports,report.read,status? dateFrom? dateTo? limit? cursor?,list,daily_reports,Own project; effective revision filter.
+5,Reports,project,POST,/api/v1/projects/{projectId}/daily-reports,report.write,reference! reportDate! summary? supersedesId?,draft,daily_reports,Server author; version lineage.
+5,Reports,project,GET,/api/v1/projects/{projectId}/daily-reports/{reportId},report.read,—,report detail,daily_reports; report_sites; report_workforce; report_activities; report_material_usage; report_photos,Bounded child collections.
+5,Reports,project,PATCH,/api/v1/projects/{projectId}/daily-reports/{reportId},report.write,reportDate? summary?,draft,daily_reports,Draft only.
+5,Reports,project,PUT,/api/v1/projects/{projectId}/daily-reports/{reportId}/details,report.write,sites! workforce! activities! materialUsage! photoIds!,draft,daily_reports; report_sites; report_workforce; report_activities; report_material_usage; report_photos,Atomic draft arrays; no stock/task auto changes.
+5,Reports,project,GET,/api/v1/projects/{projectId}/daily-reports/{reportId}/history,report.read,limit? cursor?,list,report_history,Append-only.
+5,Reports,project,POST,/api/v1/projects/{projectId}/daily-reports/{reportId}/submit,report.write,—,updated resource,daily_reports; report_history,Draft complete.
+5,Reports,project,POST,/api/v1/projects/{projectId}/daily-reports/{reportId}/review,report.review,reason?,updated resource,daily_reports; report_history,Submitted only.
+5,Reports,project,POST,/api/v1/projects/{projectId}/daily-reports/{reportId}/approve,report.approve,reason?,updated resource,daily_reports; report_history,Reviewed only; immutable approved content.
+5,Reports,project,POST,/api/v1/projects/{projectId}/daily-reports/{reportId}/return,report.review,reason!,updated resource,daily_reports; report_history,Submitted/reviewed only.
+5,Reports,project,POST,/api/v1/projects/{projectId}/daily-reports/{reportId}/revise,report.write,reason!,updated resource,daily_reports; report_history,Returned to draft.
+5,Issues,project,GET,/api/v1/projects/{projectId}/issues,issue.read,status? severity? limit? cursor?,list,project_issues,Same project.
+5,Issues,project,POST,/api/v1/projects/{projectId}/issues,issue.write,title! description! severity! taskId? reportId? assignedTo?,issue,project_issues,Same-project references.
+5,Issues,project,GET,/api/v1/projects/{projectId}/issues/{issueId},issue.read,—,issue,project_issues,Same project.
+5,Issues,project,PATCH,/api/v1/projects/{projectId}/issues/{issueId},issue.write,title? description? severity? assignedTo?,issue,project_issues,No status mutation.
+5,Issues,project,POST,/api/v1/projects/{projectId}/issues/{issueId}/start,issue.write,reason?,updated resource,project_issues,Validate state and project closure gate.
+5,Issues,project,POST,/api/v1/projects/{projectId}/issues/{issueId}/resolve,issue.write,resolution!,updated resource,project_issues,Validate state and project closure gate.
+5,Issues,project,POST,/api/v1/projects/{projectId}/issues/{issueId}/accept,issue.accept,resolution!,updated resource,project_issues,Validate state and project closure gate.
+5,Issues,project,POST,/api/v1/projects/{projectId}/issues/{issueId}/reopen,issue.accept,reason?,updated resource,project_issues,Validate state and project closure gate.
+5,Documents,project,GET,/api/v1/projects/{projectId}/documents,document.read,filters? limit? cursor?,list,documents,Archive allowed only when not required evidence.
+5,Documents,project,POST,/api/v1/projects/{projectId}/documents,document.write,title! category! description?,resource,documents,Archive allowed only when not required evidence.
+5,Documents,project,GET,/api/v1/projects/{projectId}/documents/{id},document.read,—,resource,documents,Archive allowed only when not required evidence.
+5,Documents,project,PATCH,/api/v1/projects/{projectId}/documents/{id},document.write,allowed fields?,resource,documents,Archive allowed only when not required evidence.
+5,Documents,project,POST,/api/v1/projects/{projectId}/documents/{id}/archive,document.write,reason!,resource,documents,Archive/deactivate only if references permit; preserve history.
+5,Documents,project,GET,/api/v1/projects/{projectId}/documents/{documentId}/versions,document.read,limit? cursor?,list,document_versions,Exact version history.
+5,Documents,project,POST,/api/v1/projects/{projectId}/documents/{documentId}/versions,document.write,fileId! remarks?,version,document_versions; file_objects,Immutable READY file; next version under parent lock.
+5,Documents,project,GET,/api/v1/projects/{projectId}/documents/{documentId}/versions/{versionId},document.read,—,version,document_versions,Exact version.
+5,Documents,project,POST,/api/v1/projects/{projectId}/documents/{documentId}/versions/{versionId}/submit,document.write,—,updated resource,document_versions,Draft only.
+5,Documents,project,POST,/api/v1/projects/{projectId}/documents/{documentId}/versions/{versionId}/approve,document.approve,reason?,updated resource,document_versions,Submitted; supersede prior.
+5,Documents,project,POST,/api/v1/projects/{projectId}/documents/{documentId}/versions/{versionId}/reject,document.approve,reason!,updated resource,document_versions,Submitted only.
+5,Documents,project,POST,/api/v1/projects/{projectId}/documents/{documentId}/versions/{versionId}/revoke,document.approve,reason!,updated resource,document_versions,Approved evidence invalidated; reset policy and audit.
+5,Photos,project,GET,/api/v1/projects/{projectId}/photos,photo.read,filters? limit? cursor?,list,photos,READY file; patch metadata only; no arbitrary deletion.
+5,Photos,project,POST,/api/v1/projects/{projectId}/photos,photo.write,fileId! category! siteId? description? capturedAt?,resource,photos,READY file; patch metadata only; no arbitrary deletion.
+5,Photos,project,GET,/api/v1/projects/{projectId}/photos/{id},photo.read,—,resource,photos,READY file; patch metadata only; no arbitrary deletion.
+5,Photos,project,PATCH,/api/v1/projects/{projectId}/photos/{id},photo.write,allowed fields?,resource,photos,READY file; patch metadata only; no arbitrary deletion.
+5,Approvals,project,GET,/api/v1/projects/{projectId}/approvals,approval.read,status? limit? cursor?,list,project_approvals,Project only.
+5,Approvals,project,POST,/api/v1/projects/{projectId}/approvals,approval.write,title! kind! authority? required! documentVersionId?,approval,project_approvals,Pending initial state.
+5,Approvals,project,GET,/api/v1/projects/{projectId}/approvals/{approvalId},approval.read,—,approval,project_approvals,Project only.
+5,Approvals,project,PATCH,/api/v1/projects/{projectId}/approvals/{approvalId},approval.write,title? authority? documentVersionId? remarks?,approval,project_approvals,Pending/rejected only; no status patch.
+5,Approvals,project,POST,/api/v1/projects/{projectId}/approvals/{approvalId}/submit,approval.write,documentVersionId?,updated resource,project_approvals,Pending/rejected to submitted.
+5,Approvals,project,POST,/api/v1/projects/{projectId}/approvals/{approvalId}/approve,approval.decide,reason?,updated resource,project_approvals,Submitted only; evidence and authority record.
+5,Approvals,project,POST,/api/v1/projects/{projectId}/approvals/{approvalId}/reject,approval.decide,reason!,updated resource,project_approvals,Submitted only.
+5,Approvals,project,POST,/api/v1/projects/{projectId}/approvals/{approvalId}/exclude,approval.decide,reason!,updated resource,project_approvals,Authorized N/A; gate recheck.
+5,Approvals,project,POST,/api/v1/projects/{projectId}/approvals/{approvalId}/revoke,approval.decide,reason!,updated resource,project_approvals,Reset to pending; invalidate downstream gate.
+5,Documents,project,GET,/api/v1/projects/{projectId}/document-requirements,document.read,status? limit? cursor?,list,document_requirements,Required weighted progress.
+5,Documents,project,POST,/api/v1/projects/{projectId}/document-requirements,document.write,title! weight! required!,requirement,document_requirements,Initial pending.
+5,Documents,project,PATCH,/api/v1/projects/{projectId}/document-requirements/{requirementId},document.write,title? weight? required?,requirement,document_requirements,Pending only; changes audited.
+5,Documents,project,POST,/api/v1/projects/{projectId}/document-requirements/{requirementId}/approve,document.approve,documentVersionId? approvalId?,updated resource,document_requirements,Validate exact approved evidence.
+5,Documents,project,POST,/api/v1/projects/{projectId}/document-requirements/{requirementId}/exclude,document.approve,reason!,updated resource,document_requirements,Authorized N/A.
+5,Documents,project,POST,/api/v1/projects/{projectId}/document-requirements/{requirementId}/reopen,document.approve,reason!,updated resource,document_requirements,Pending; invalidate gates.
+6,Testing,company,GET,/api/v1/test-templates,test.template_read,status? limit? cursor?,list,test_templates,Tenant templates.
+6,Testing,company,POST,/api/v1/test-templates,test.template_write,name! cloneTemplateId?,draft,test_templates; test_template_items,Draft successor version.
+6,Testing,company,GET,/api/v1/test-templates/{templateId},test.template_read,—,template,test_templates; test_template_items,Version exact.
+6,Testing,company,PUT,/api/v1/test-templates/{templateId}/items,test.template_write,items!,draft,test_templates; test_template_items,Typed acceptance criteria; draft only.
+6,Testing,company,POST,/api/v1/test-templates/{templateId}/publish,test.template_write,—,updated resource,test_templates,Validate criteria and units.
+6,Testing,company,POST,/api/v1/test-templates/{templateId}/retire,test.template_write,reason!,updated resource,test_templates,Immutable historical template.
+6,Testing,project,GET,/api/v1/projects/{projectId}/test-packages,test.read,status? limit? cursor?,list,test_packages,Project only.
+6,Testing,project,POST,/api/v1/projects/{projectId}/test-packages,test.write,reference! templateId? designRevisionId?,draft,test_packages; test_requirements,Snapshot published template and design.
+6,Testing,project,GET,/api/v1/projects/{projectId}/test-packages/{packageId},test.read,—,package,test_packages; test_requirements,Current design/required tests.
+6,Testing,project,POST,/api/v1/projects/{projectId}/test-packages/{packageId}/requirements,test.write,code! title! required! valueKind! unit? criteriaSnapshot! standardReference? equipmentId? stringId?,requirement,test_requirements,Draft only; correct design lineage.
+6,Testing,project,GET,/api/v1/projects/{projectId}/test-packages/{packageId}/requirements/{requirementId}/attempts,test.read,limit? cursor?,list,test_records,All attempts retained.
+6,Testing,project,POST,/api/v1/projects/{projectId}/test-packages/{packageId}/requirements/{requirementId}/attempts,test.write,testedAt! instrument? numericValue? textValue? booleanValue? unit? result! remarks?,attempt,test_records,"Typed value, server actor/attempt and criteria snapshot."
+6,Testing,project,POST,/api/v1/projects/{projectId}/test-packages/{packageId}/requirements/{requirementId}/attempts/{attemptId}/evidence,test.write,documentVersionId? photoId?,link,test_evidence,Exactly one same-project READY evidence.
+6,Testing,project,POST,/api/v1/projects/{projectId}/test-packages/{packageId}/requirements/{requirementId}/attempts/{attemptId}/review,test.approve,reason?,reviewed attempt,test_records,Review actual pass/fail/N/A against snapshot; no invented limits.
+6,Testing,project,POST,/api/v1/projects/{projectId}/test-packages/{packageId}/submit,test.write,—,updated resource,test_packages,Required attempts present.
+6,Testing,project,POST,/api/v1/projects/{projectId}/test-packages/{packageId}/approve,test.approve,reason?,updated resource,test_packages,All required current reviewed tests pass or authorized N/A.
+6,Testing,project,POST,/api/v1/projects/{projectId}/test-packages/{packageId}/return,test.approve,reason!,updated resource,test_packages,Submitted only.
+6,Testing,project,POST,/api/v1/projects/{projectId}/test-packages/{packageId}/revise,test.write,reason!,updated resource,test_packages,Returned to draft; retain attempts.
+6,Handover,project,GET,/api/v1/projects/{projectId}/handovers,handover.read,limit? cursor?,list,handover_records,Project revision history.
+6,Handover,project,POST,/api/v1/projects/{projectId}/handovers,handover.write,reference! handoverDate? clientName? supersedesId?,draft,handover_records; handover_items,Create checklist; immutable approved prior.
+6,Handover,project,GET,/api/v1/projects/{projectId}/handovers/{handoverId},handover.read,—,handover,handover_records; handover_items,Exact record.
+6,Handover,project,PATCH,/api/v1/projects/{projectId}/handovers/{handoverId},handover.write,handoverDate? clientName?,draft,handover_records,Draft only.
+6,Handover,project,POST,/api/v1/projects/{projectId}/handovers/{handoverId}/items,handover.write,title! required!,item,handover_items,Draft only.
+6,Handover,project,PATCH,/api/v1/projects/{projectId}/handovers/{handoverId}/items/{itemId},handover.write,title? required? documentVersionId? photoId? remarks?,item,handover_items,"Draft, pending only."
+6,Handover,project,POST,/api/v1/projects/{projectId}/handovers/{handoverId}/items/{itemId}/verify,handover.approve,reason?,item,handover_items,Evidence verified by authorized actor.
+6,Handover,project,POST,/api/v1/projects/{projectId}/handovers/{handoverId}/items/{itemId}/exclude,handover.approve,reason!,item,handover_items,Authorized N/A.
+6,Handover,project,GET,/api/v1/projects/{projectId}/handovers/{handoverId}/readiness,handover.read,—,readiness checks,handover_records; handover_items; test_packages; document_requirements; project_issues,Live gate checks.
+6,Handover,project,GET,/api/v1/projects/{projectId}/handovers/{handoverId}/manifest,handover.read,—,file version manifest,handover_records; handover_items; document_versions,Approved snapshot prerequisite before route ships.
+6,Handover,project,POST,/api/v1/projects/{projectId}/handovers/{handoverId}/submit,handover.write,—,updated resource,handover_records; handover_items,Draft complete.
+6,Handover,project,POST,/api/v1/projects/{projectId}/handovers/{handoverId}/approve,handover.approve,reason?,updated resource,handover_records; handover_items,Current readiness; snapshot; supersede prior approved.
+6,Handover,project,POST,/api/v1/projects/{projectId}/handovers/{handoverId}/return,handover.approve,reason!,updated resource,handover_records; handover_items,Submitted only.
+6,Handover,project,POST,/api/v1/projects/{projectId}/handovers/{handoverId}/revise,handover.write,reason!,updated resource,handover_records; handover_items,Returned to draft.
+6,Dashboard,company,GET,/api/v1/dashboard/summary,dashboard.read,from? to? managerId? status? application? systemType? siteId? limit? cursor?,summary,projects; project_stages; tasks; project_approvals; audit_logs,Actor-filtered read; real domain results; explicit time basis.
+6,Dashboard,company,GET,/api/v1/dashboard/deadlines,dashboard.read,from? to? managerId? status? application? systemType? siteId? limit? cursor?,list,projects; project_stages; tasks; project_approvals; audit_logs,Actor-filtered read; real domain results; explicit time basis.
+6,Dashboard,company,GET,/api/v1/dashboard/attention,dashboard.read,from? to? managerId? status? application? systemType? siteId? limit? cursor?,list,projects; project_stages; tasks; project_approvals; audit_logs,Actor-filtered read; real domain results; explicit time basis.
+6,Dashboard,company,GET,/api/v1/dashboard/activity,dashboard.read,from? to? managerId? status? application? systemType? siteId? limit? cursor?,list,projects; project_stages; tasks; project_approvals; audit_logs,Actor-filtered read; real domain results; explicit time basis.
+1,Audit,company,GET,/api/v1/audit-logs,audit.read,action? entityType? projectId? actorId? from? to? limit? cursor?,list,audit_logs,Scope filter; redact sensitive fields.
+7,Notifications,company,GET,/api/v1/notifications,notification.read,unread? limit? cursor?,list,notifications,"Own recipient, current project access."
+7,Notifications,company,POST,/api/v1/notifications/{notificationId}/read,notification.read,—,notification,notifications,Own recipient only; idempotent.

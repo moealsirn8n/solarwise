@@ -1,0 +1,29 @@
+/* UI-06: scoped responsive refinements. Never override drawing geometry, print styles or export SVG. */
+.sw-shell .pw-mobile-section{display:none}
+.sw-shell .sw-section-load{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-height:90px;color:#536b65}
+.sw-load-icon{width:18px;height:18px;flex:0 0 18px;border:2px solid #dce9e3;border-top-color:#087d64;border-radius:50%;animation:sw-loading .8s linear infinite}
+@keyframes sw-loading{to{transform:rotate(360deg)}}
+.sw-shell .sw-content :where(.project-area,.dash-area,.rc8,.panel):not(.designer,.designer *){min-width:0;max-width:100%}
+.sw-shell .sw-content :where(.dash-scroll,.inventory-scroll,.pw-table-scroll,.timeline-scroll):not(.designer *){max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain}
+.sw-shell .sw-content :where(.panel):not(.designer,.designer *){overflow-wrap:anywhere}
+.sw-shell .sw-content :where(.panel) :where(td,th):not(.designer *){overflow-wrap:normal}
+@media screen and (max-width:800px){
+ .sw-shell .pw-navigation{display:block;margin-bottom:14px}
+ .sw-shell .pw-navigation .pw-nav-group{display:none}
+ .sw-shell .pw-mobile-section{display:grid;gap:6px;background:#fff;border:1px solid #dce4e7;border-radius:8px;padding:10px;font-size:12px;color:#526c64}
+ .sw-shell .pw-mobile-section select{width:100%;min-height:44px;font-size:16px;font-weight:600}
+ .sw-shell .sw-content :where(.panel):not(.designer,.designer *){padding:12px;margin-bottom:12px}
+ .sw-shell .sw-content :where(form,label,fieldset):not(.designer *){min-width:0;max-width:100%}
+ .sw-shell .sw-content :where(button:not(.link),a.secondary,select,input:not([type=checkbox]):not([type=radio]),textarea):not(.designer *){min-height:44px;max-width:100%}
+ .sw-shell .sw-content :where(button,a.secondary):not(.designer *){white-space:normal;overflow-wrap:anywhere}
+ .sw-shell .sw-content :where(input:not([type=checkbox]):not([type=radio]),select,textarea):not(.designer *){font-size:16px}
+ .sw-shell .sw-content :where(.filter-row,.actions,.activity-filters):not(.designer *){gap:8px}
+ .sw-shell .sw-content :where(.activity-filters)>label{flex:1 1 145px;min-width:0}
+ .sw-shell .sw-content :where(.form-grid,.engr-row,.inspection-details):not(.designer *){grid-template-columns:minmax(0,1fr)}
+ .sw-shell .sw-content :where(.timeline-cards,.photo-grid,.equipment-editor fieldset):not(.designer *){grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}
+ .sw-shell .sw-content :where(.activity-calendar):not(.designer *){grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+ .sw-shell .sw-content :where(.activity-calendar button):not(.designer *){padding:4px 1px;font-size:11px;min-width:0}
+ .sw-shell .sw-content :where(.activity-calendar small):not(.designer *){font-size:9px;overflow-wrap:anywhere}
+}
+@media(prefers-reduced-motion:reduce){.sw-load-icon{animation:none}}
+@media print{.sw-shell .pw-mobile-section,.sw-section-load{display:none!important}}

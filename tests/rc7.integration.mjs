@@ -1,0 +1,44 @@
+// Run against a disposable local database AND private file root. Creates test records/files.
+import assert from 'node:assert/strict';import {randomUUID} from 'node:crypto';import dotenv from 'dotenv';
+dotenv.config();if(process.env.SOLARWISE_TEST_DISPOSABLE!=='1')throw Error('Disposable local database required');for(const k of ['DATABASE_URL','AUTH_DATABASE_URL']){const u=new URL(process.env[k]??'');if(!['127.0.0.1','localhost'].includes(u.hostname)||u.pathname!=='/solarwise')throw Error('Only local solarwise');}
+const suffix=randomUUID().slice(0,8),base='http://127.0.0.1:3000/api/v1',actors={};
+async function call(who,path,method='GET',body,version){const a=actors[who]??={};const r=await fetch(base+path,{method,headers:{Origin:process.env.APP_ORIGIN,...(a.cookie?{Cookie:a.cookie}:{}),...(method==='GET'?{}:{'Content-Type':'application/json','X-CSRF-Token':a.csrf??'','Idempotency-Key':randomUUID(),...(version?{'If-Match':`"${version}"`}:{})})},body:body?JSON.stringify(body):undefined});const cookie=r.headers.get('set-cookie');if(cookie)a.cookie=cookie.split(';')[0];if(r.headers.get('content-type')?.includes('application/json')){const v=await r.json();if(v.data?.csrfToken)a.csrf=v.data.csrfToken;return {status:r.status,data:v.data,error:v.error,page:v.page};}return {status:r.status,bytes:Buffer.from(await r.arrayBuffer()),headers:r.headers};}
+const ok=(r,status=200)=>{assert.equal(r.status,status,JSON.stringify(r.error));return r.data;};
+for(const who of ['a','b'])ok(await call(who,'/auth/register','POST',{email:`rc7-${who}-${suffix}@example.test`,password:'SolarWise-long-password-1',displayName:who,companyName:'RC7 '+who,slug:`rc7-${who}-${suffix}`,timezone:'Asia/Dubai',currency:'AED'}),201);
+const c=ok(await call('a','/clients','POST',{name:'Client'}),201),p=ok(await call('a','/projects','POST',{clientId:c.id,name:'Test project',reference:'RC7-'+suffix,application:'COMMERCIAL',systemType:'ON_GRID',site:{name:'Roof',address:'Test site'}}),201),site=ok(await call('a','/projects/'+p.id+'/sites'))[0];
+const module=ok(await call('a','/equipment-catalog','POST',{manufacturer:'RC7',model:'P620',category:'PV_MODULE',ratedPowerW:620,vocV:50,iscA:15,vmpV:42,impA:14,widthMm:1134,lengthMm:2382,vocTempCoeffPct:-.25,vmpTempCoeffPct:-.3}),201);assert.equal(module.specifications.vmpTempCoeffPct,-.3);
+const inverter=ok(await call('a','/equipment-catalog','POST',{manufacturer:'RC7',model:'I20',category:'INVERTER',ratedPowerKw:20,maxDcVoltageV:105,mpptCount:1,inverterType:'STRING',pvInputsPerMppt:[1],mpptMinVoltageV:75,mpptMaxVoltageV:90,mpptMaxInputCurrentA:[16],mpptMaxShortCircuitCurrentA:[20]}),201);
+const shape=(x,y,w,h)=>({id:randomUUID(),x,y,w,h,rotation:0}),st={...shape(0,0,150,120),name:'Array',kind:'rail',siteId:site.id},pa={...shape(10,10,42,65),structureId:st.id,equipmentId:module.id},pb={...shape(65,10,42,65),structureId:st.id,equipmentId:module.id},i={...shape(250,0,150,100),name:'Inverter',equipmentId:inverter.id};
+const project='/projects/'+p.id,root=project+'/design-integration';
+const layout={structures:[st],panels:[pa,pb],inverters:[i],strings:[{id:randomUUID(),name:'String 1',panelIds:[pa.id,pb.id],inverterId:i.id,mpptNo:1,inputNo:1,positivePath:[],negativePath:[]}]};
+const draft=ok(await call('a',project+'/designs','POST',{layout}),201);const d=draft.revision.id;
+assert.equal(ok(await call('a',root)).current,null);
+const obs={componentIds:[pa.id,pb.id],status:'INSTALLED',observedDate:'2026-11-19',notes:'Installed and photographed',activityId:null};
+assert.notEqual((await call('a',root+'/'+d+'/progress','POST',obs)).status,201);
+const pub=ok(await call('a',project+'/designs/'+d+'/manage','POST',{action:'publish',acknowledgeWarnings:true},draft.revision.rowVersion),201);assert.equal(pub.revision.isProjectDesign,true);
+let info=ok(await call('a',root));assert.equal(info.current.id,d);assert.equal(info.progress.summary.find(s=>s.kind==='PANEL').total,2);
+const original=ok(await call('a',root+'/designate','POST',{revisionId:d,role:'ORIGINAL'}),201);assert.equal(original.designRevisionId,d);
+const activity=ok(await call('a','/activities','POST',{activityDate:'2026-11-19',activityTime:null,title:'Panel installation',category:'Installation',description:'Installed',siteId:site.id}),201);
+const general=ok(await call('a','/activities','POST',{activityDate:'2026-11-19',activityTime:null,title:'Office',category:'Other',description:'General',siteId:null}),201);
+assert.notEqual((await call('a',root+'/'+d+'/progress','POST',{...obs,activityId:general.id})).status,201);
+assert.notEqual((await call('a',root+'/'+d+'/progress','POST',{...obs,componentIds:[pa.id,randomUUID()]})).status,201);
+assert.notEqual((await call('b',root+'/'+d+'/progress')).status,200);
+let state=ok(await call('a',root+'/'+d+'/progress','POST',{...obs,activityId:activity.id}),201);assert.equal(state.summary.find(s=>s.kind==='PANEL').installed,2);
+assert.equal(ok(await call('a','/activities/'+activity.id+'/installation'))[0].componentCount,2);
+assert.notEqual((await call('a','/activities/'+activity.id,'PATCH',{activityDate:'2026-11-19',activityTime:null,title:'Panel installation',category:'Installation',description:'Move',siteId:null},activity.rowVersion)).status,200);
+state=ok(await call('a',root+'/'+d+'/progress','POST',{...obs,componentIds:[pa.id],status:'IN_PROGRESS'}),201);assert.equal(state.summary.find(s=>s.kind==='PANEL').installed,1);
+const hist=await call('a',root+'/'+d+'/history?limit=1');assert.equal(hist.status,200);assert.equal(hist.data.length,1);assert.ok(hist.page.nextCursor);
+const mat=ok(await call('a','/materials','POST',{code:'PV-'+suffix,name:'Panel',category:'PV_MODULE',unit:'pcs',equipmentId:module.id}),201);
+const request=ok(await call('a',project+'/material-requests','POST',{materialId:mat.id,siteId:site.id,quantity:2,designRevisionId:d}),201);assert.equal(request.designRevisionId,d);
+info=ok(await call('a',root));assert.equal(Number(info.equipment.find(e=>e.equipmentId===module.id).requested),2);
+const draft2=ok(await call('a',project+'/designs','POST',{layout}),201),d2=draft2.revision.id;
+ok(await call('a',project+'/designs/'+d2+'/manage','POST',{action:'publish',acknowledgeWarnings:true},draft2.revision.rowVersion),201);
+assert.equal(ok(await call('a',root+'/'+d2+'/progress')).summary.find(s=>s.kind==='PANEL').installed,0);
+assert.equal(ok(await call('a',root+'/'+d+'/progress')).summary.find(s=>s.kind==='PANEL').installed,1);
+assert.notEqual((await call('a',root+'/'+d+'/progress','POST',obs)).status,201);
+assert.notEqual((await call('a',project+'/material-requests','POST',{materialId:mat.id,siteId:site.id,quantity:1,designRevisionId:d})).status,201);
+assert.notEqual((await call('a',root+'/designate','POST',{revisionId:d2,role:'ORIGINAL'})).status,201);
+ok(await call('a',root+'/designate','POST',{revisionId:d2,role:'AS_BUILT'}),201);
+assert.equal(ok(await call('a',root+'/compare?before='+d+'&after='+d2)).added,0);
+info=ok(await call('a',root));assert.equal(info.designations.find(v=>v.role==='ORIGINAL').designRevisionId,d);assert.equal(info.designations.find(v=>v.role==='AS_BUILT').designRevisionId,d2);assert.equal(Number(info.equipment.find(e=>e.equipmentId===module.id).requested),2);
+console.log('RC7 disposable project design, progress, evidence, request provenance and revision comparison checks passed');

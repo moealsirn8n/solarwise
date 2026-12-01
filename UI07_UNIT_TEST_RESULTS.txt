@@ -1,0 +1,60 @@
+on.
+# Subtest: reminder boundaries: company-local date, reason precedence, closed tasks excluded
+ok 307 - reminder boundaries: company-local date, reason precedence, closed tasks excluded
+  ---
+  duration_ms: 3.291838
+  type: 'test'
+  ...
+# Subtest: delivery reminders and stable daily/state keys
+ok 308 - delivery reminders and stable daily/state keys
+  ---
+  duration_ms: 0.914446
+  type: 'test'
+  ...
+# Subtest: CSV quotes, UTF8, newline and formula injection protection
+ok 309 - CSV quotes, UTF8, newline and formula injection protection
+  ---
+  duration_ms: 0.79543
+  type: 'test'
+  ...
+# Subtest: workspace queries use project scope and feature permissions, recipient-specific reads and pagination
+ok 310 - workspace queries use project scope and feature permissions, recipient-specific reads and pagination
+  ---
+  duration_ms: 0.753975
+  type: 'test'
+  ...
+# Subtest: acknowledgement migration is tenant scoped, grants no deletion, and is included in readiness and init
+ok 311 - acknowledgement migration is tenant scoped, grants no deletion, and is included in readiness and init
+  ---
+  duration_ms: 0.572943
+  type: 'test'
+  ...
+# Subtest: workspace UI resets by tenant, protects idle sessions and exports only loaded rows
+ok 312 - workspace UI resets by tenant, protects idle sessions and exports only loaded rows
+  ---
+  duration_ms: 0.443177
+  type: 'test'
+  ...
+# Subtest: backup is gated, includes database and private file archive and checksums, never deletes source
+ok 313 - backup is gated, includes database and private file archive and checksums, never deletes source
+  ---
+  duration_ms: 0.293265
+  type: 'test'
+  ...
+# Subtest: SMTP refuses remote plaintext and partial credentials; supports required STARTTLS and TLS
+ok 314 - SMTP refuses remote plaintext and partial credentials; supports required STARTTLS and TLS
+  ---
+  duration_ms: 0.692702
+  type: 'test'
+  ...
+1..314
+# tests 314
+# suites 0
+# pass 314
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3524.4649
+
+Conflict resolution run: 314 passing tests; node --check passed for browser, site integration and verifier.

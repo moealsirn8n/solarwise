@@ -1,0 +1,28 @@
+# Phase 4 — Inventory & Materials | v0.4.0
+
+## Status
+Source-code development preview. 44 static and pure-rule tests passed locally; TypeScript transpile syntax diagnostics across 19 source files reported no errors. Dependencies, full type checking/build, PostgreSQL migration/runtime integration, browser and CI execution are unverified. Docker and PostgreSQL executables are unavailable in the authoring environment. Do not use production data.
+
+## Scope delivered
+- Company material catalog (code, category, unit, manufacturer/model, optional equipment revision link), supplier and stock location creation/listing. Shared or dedicated project stock. `pcs` quantities must be whole; other units support six decimal places.
+- Project BOQ: create reviewed quantity lines, optional approved-design link, approve/supersede. A new draft rather than editing a saved draft is the current revision workflow. Stable one-line-per-material identity in the project. Approval accepts required quantities unchanged. Preview aggregates approved project equipment, identifies missing/ambiguous stock mappings. It does not calculate structure clamps, cable lengths, optimizer quantities or other takeoffs automatically.
+- PO creation with multiple lines and optional project attribution, approve, order, cancel draft, partial receipts, over-receipt prevention. One PO line per receipt command; no pricing or payments.
+- Shared reserves and release; issue to owned project store, optionally consuming one reservation; direct PO receipt into owned project store; install from store and return to shared. Shared-only transfers and adjustments; reason required for adjustments. No direct project-to-project transfers. Ledger-based reversal of shared transfers/adjustments once, subject to available stock; no receipt/issue/install reversals yet.
+- Project register: required, ordered, PO received, reserved, issued, site stock, installed, returned, shortage. Procurement received means project-attributed PO deliveries, even if delivered to a shared warehouse. Only site stock, outstanding shared reservations and installed units cover requirements. Quantities are aggregated by material; no structure-specific stock or individual serial mapping yet.
+- Company and project stock/history screens, read-only reconciliation (first 100 discrepancies); no auto-overwrite of balances. Project location selector includes shared warehouse names to allow reservations/returns, but project stock position endpoint only shows own dedicated locations. Company inventory/procurement read permissions intentionally allow company-wide stock/procurement visibility; project-scoped mutations check project access and dedicated ownership.
+
+## Database / business rules
+Migration 007 grants restricted access to existing FORCE RLS inventory tables; no new tables, all six prior migrations unchanged. Adds draft-only insertion guard for BOQ items and catalog index. Existing ledger/history append-only triggers remain. Every command goes through the existing authenticated tenant transaction and company advisory lock. Stock positions are changed atomically with quantity predicates ensuring `on_hand >= reserved >= 0`. Reservation events and physical movements are distinct; posting failure rolls back all effects. API idempotency uses existing actor/path/key replay mechanism; unique stock references additionally protect retries. Stored stock is a transactional projection, not manually overwritten.
+
+## Implemented routes (relative to /api/v1)
+| Scope | Routes |
+|---|---|
+| Company | GET/POST /materials, /suppliers, /stock-locations, /purchase-orders; GET /stock-positions, /stock-movements, /goods-receipts, /inventory/reconciliation; POST /stock-movements/{transfer,adjust-in,adjust-out}, /stock-movements/{id}/reverse, /purchase-orders/{id}/{approve,order,cancel}, /goods-receipts |
+| Project | GET /projects/{p}/{material-register,stock-locations,stock-positions,stock-movements,boq-revisions,boq-preview,reservations}; POST /projects/{p}/boq-revisions, /boq-revisions/{id}/approve, /reservations, /reservations/{id}/release, /stock-movements/{issue,install,return} |
+
+The original API design catalog is a planning reference, not an implemented endpoint list. This increment posts issue/receipt documents atomically in one command rather than a separate draft/post sequence. It intentionally uses one line per movement command. The existing SQL/ORM choice is unchanged. Permissions reuse the original seed; no new roles. Issue and receipt posting additionally require `inventory.post`. Project members without posting permission must coordinate with a permitted storekeeper/administrator. UI shows operations with server-side permission enforcement; permission-aware hiding is deferred.
+
+## Limitations / follow-up
+- Saved catalog entries, locations and suppliers cannot be edited/archived from this increment; detailed attributes, configurable costs/currency display, PO revisions/cancellation after ordering, receipts with multiple lines, safe corrections of project/receipt/issue/consumption, dedicated-to-dedicated stock transfer, stable BOQ line attribution of individual transactions, structure-level quantity allocation, bulk tools, advanced filters/export and complete pagination on BOQ/reservation/register are deferred.
+- No automatic workflow completion based on stock or daily reports. No production readiness claim. For larger projects the current BOQ/receipt forms and list limits need usability and performance testing.
+- Re-run all integration suites including concurrency, failed transactions, RLS, and browser usability in a local isolated environment before approval. See VERIFICATION.md.

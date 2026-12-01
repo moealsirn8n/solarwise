@@ -1,0 +1,6 @@
+import {components} from './design-integration-rules';
+export function siteComponentOptions(layout:Parameters<typeof components>[0],siteId:string,states:{component_id:string;status:string}[]){
+ const status=new Map(states.map(s=>[s.component_id,s.status]));const counts=new Map<string,number>();const named=new Map((([...layout.structures,...layout.panels,...layout.inverters,...layout.strings]) as unknown as (Record<string,unknown>&{id:string})[]).map(v=>[v.id,v]));
+ return components(layout).map(c=>{const n=(counts.get(c.kind)??0)+1;counts.set(c.kind,n);const source=named.get(c.id);const name=typeof source?.name==='string'&&source.name.trim()?source.name:typeof source?.label==='string'&&source.label.trim()?source.label:`${c.kind[0]}${c.kind.slice(1).toLowerCase()} ${n}`;return {id:c.id,kind:c.kind,siteIds:c.siteIds,label:name,status:status.get(c.id)??'NOT_STARTED'};}).filter(c=>c.siteIds.length===1&&c.siteIds[0]===siteId).map(({siteIds,...c})=>c);
+}
+export function nextDay(date:string){const d=new Date(date+'T00:00:00Z');if(!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==date)throw Error('Invalid activity date');d.setUTCDate(d.getUTCDate()+1);return d.toISOString().slice(0,10);}
