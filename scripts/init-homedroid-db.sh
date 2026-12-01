@@ -1,6 +1,6 @@
 #!/bin/sh
 set -eu
-cd "$(dirname "$0")/../.."
+cd "$(dirname "$0")/.."
 export PGHOST=127.0.0.1 PGPORT=5432
 POSTGRES_USER=postgres
 POSTGRES_DB=solarwise
