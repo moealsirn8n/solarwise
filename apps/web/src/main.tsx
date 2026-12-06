@@ -7,6 +7,8 @@ import {WorkspaceShell} from './workspace-shell';
 import {readCompact,writeCompact} from './workspace-navigation';
 import {DeferredArea} from './deferred-area';
 import './responsive.css';
+import './ui-foundation.css';
+import './gui-workspace-refresh.css';
 const GlobalActivities=lazy(()=>import('./activities').then(m=>({default:m.GlobalActivities})));
 const InventoryArea=lazy(()=>import('./inventory').then(m=>({default:m.InventoryArea})));
 const CatalogArea=lazy(()=>import('./engineering').then(m=>({default:m.CatalogArea})));

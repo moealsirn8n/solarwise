@@ -17,7 +17,10 @@ test('UI13.2 uses one PATCH path with current version, preserves metadata and re
  assert.match(save,/if\(draft\)void saveDates\(draft\)/);
 });
 test('UI13.2 manual editor opens only from explicit Edit dates control',()=>{
- assert.equal((s.match(/setDraft\(draftOf\(t\)\)/g)||[]).length,1);
+ const invocations=s.match(/setDraft\(draftOf\(t\)\)/g)||[];
+ const explicitControls=s.match(/onClick=\{\(\)=>setDraft\(draftOf\(t\)\)\}>Edit dates/g)||[];
+ assert.equal(invocations.length,4);
+ assert.equal(explicitControls.length,invocations.length);
  assert.match(s,/onClick=\{\(\)=>setDraft\(draftOf\(t\)\)\}>Edit dates/);
  assert.match(s,/Changes save automatically after you drop/);
 });

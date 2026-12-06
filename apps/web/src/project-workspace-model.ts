@@ -1,11 +1,13 @@
 /** Project navigation names are also API/deep-link targets. Grouping must not rename them. */
 export const projectGroups = [
  {label:'Project',sections:['Overview','Reports']},
+ {label:'Planning',sections:['Workflow','Schedule']},
  {label:'Engineering',sections:['Engineering','Visual Designer']},
- {label:'Site work',sections:['Site Operations','Daily Activities','Inspections','Issues']},
- {label:'Resources',sections:['Materials','Project Library']},
- {label:'Completion',sections:['Approvals','Testing','Handover']},
- {label:'Management',sections:['Workflow','Schedule','Sites','Team','History']},
+ {label:'Site operations',sections:['Site Operations','Daily Activities']},
+ {label:'Materials',sections:['Materials']},
+ {label:'Quality & handover',sections:['Inspections','Issues','Approvals','Testing','Handover']},
+ {label:'Documents',sections:['Project Library']},
+ {label:'Management',sections:['Sites','Team','History']},
 ] as const;
 export function projectNavigation(codes:readonly string[]){return projectGroups.map(g=>({label:g.label,sections:g.sections.filter(s=>(s!=='Site Operations'||codes.includes('project.site.read'))&&(!['Schedule','Reports'].includes(s)||codes.includes('project.read')))}));}
 export function projectValue(v:unknown,unit=''):string {return typeof v==='string'&&v.trim()!==''||typeof v==='number'&&Number.isFinite(v)?String(v)+(unit?' '+unit:''):'—';}

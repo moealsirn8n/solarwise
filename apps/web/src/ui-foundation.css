@@ -1,0 +1,32 @@
+/* GUI-03: light-mode foundation. Only screen UI; no engineering canvas or export styling. */
+:root {
+  --ui-surface: #fff; --ui-bg: #f4f7f8; --ui-border: #d6e0e4;
+  --ui-ink: #23343d; --ui-muted: #536671; --ui-accent: #087d64;
+  --ui-focus: #176bce; --ui-radius: 10px; --ui-control-radius: 8px;
+  --ui-space: 8px; --ui-shadow: 0 2px 8px #172f3a0a;
+}
+@media screen {
+  .sw-shell.sw-shell { --sw-bg: var(--ui-bg); --sw-line: var(--ui-border); --sw-ink: var(--ui-ink); --sw-muted: var(--ui-muted); --sw-radius: var(--ui-radius); }
+  :is(.sw-content,.login) :where(.panel):not(.designer,.designer *) { border-color: var(--ui-border); border-radius: var(--ui-radius); box-shadow: var(--ui-shadow); }
+  :is(.sw-content,.login) :where(.panel h2,.panel h3):not(.designer *) { letter-spacing: -.025em; line-height: 1.35; }
+  :is(.sw-content,.login) :where(button.secondary,a.secondary):not(.designer *,.designer) { border-color: var(--ui-border); }
+  :is(.sw-content,.login,.sw-form-drawer) :where(button.secondary,a.secondary):not(.designer *):hover:not(:disabled) { background-color: #edf5f3; border-color: #9dbdb3; }
+  :is(.sw-content,.login,.sw-form-drawer) :where(button,input,select,textarea,a,summary):not(.designer *):focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 3px; }
+  :is(.sw-content,.login,.sw-form-drawer) :where(input,select,textarea)[aria-invalid=true]:not(.designer *) { border-color: #b42318; box-shadow: 0 0 0 1px #b42318; }
+  :is(.sw-content,.login,.sw-form-drawer) :where(button):not(.designer *):disabled { cursor: not-allowed; }
+  :is(.sw-content,.login) :where(.error,.notice):not(.designer *) { border: 1px solid currentColor; line-height: 1.5; overflow-wrap: anywhere; }
+  .sw-form-drawer { border-left-color: var(--ui-border); }
+  .sw-form-drawer .sw-form-head { border-bottom-color: var(--ui-border); }
+  .sw-form-drawer .sw-form-section { border-color: var(--ui-border); border-radius: var(--ui-radius); box-shadow: var(--ui-shadow); }
+  .sw-form-drawer .sw-form-body :where(input:not([type=checkbox],[type=radio],[type=range]),select,textarea):not(.designer *) { border-radius: var(--ui-control-radius); }
+  .sw-content :where(.inventory-scroll,.dash-scroll,.pw-table-scroll,.timeline-scroll) :where(thead th):not(.designer *) { color: var(--ui-muted); background: #eef3f5; }
+  .sw-content :where(.inventory-scroll,.dash-scroll,.pw-table-scroll,.timeline-scroll) :where(tbody tr):not(.designer *):hover { background-color: #f1f7f6; }
+  .sw-content :where(.inventory-scroll,.dash-scroll,.pw-table-scroll,.timeline-scroll) :where(td,th):not(.designer *) { font-variant-numeric: tabular-nums; }
+  .sw-content :where(.status-tag):not(.designer *) { white-space: normal; overflow-wrap: anywhere; }
+  .sw-section-load { border-radius: var(--ui-radius); }
+  @media (max-width: 800px) {
+    .sw-form-drawer .sw-form-body :where(input:not([type=checkbox],[type=radio],[type=range]),select,textarea) { font-size: 16px; }
+    .sw-form-drawer .sw-form-close { min-width: 44px; min-height: 44px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .sw-load-icon { animation: none; } }
+}
