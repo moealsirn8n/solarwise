@@ -1,0 +1,16 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {buildExplorer,clampSidebar,readWorkspacePreferences} from '../apps/web/src/designer-v2-model.ts';
+const shape=(id,x,y)=>({id,x,y,w:20,h:40,rotation:0});
+const st={...shape('st',0,0),w:150,h:150,name:'Array A',siteId:'site',kind:'roof'};
+const panels=[['p1',10,10],['p2',40,10],['p3',10,60],['p4',40,60]].map(([id,x,y])=>({...shape(id,x,y),structureId:'st',equipmentId:'pv'}));
+const inv={...shape('inv',200,0),name:'Inverter A',equipmentId:'inv-model'};
+const chain={id:'s1',name:'String A',panelIds:['p1','p2'],inverterId:'inv',mpptNo:1,inputNo:1,positivePath:[],negativePath:[]};
+const layout={structures:[st],panels,inverters:[inv],strings:[chain],roofLayout:{boundary:[{x:0,y:0},{x:0,y:150},{x:150,y:150}],obstacles:[[{x:80,y:80},{x:90,y:90},{x:80,y:90}]],mmPerUnit:10,setbackMm:0,clearanceMm:0,gapMm:20,rowGapMm:20,orientation:'portrait',angleDeg:0}};
+const sites=[{id:'site',name:'Roof site'}];
+const flatten=(nodes)=>nodes.flatMap(n=>[n,...flatten(n.children??[])]);
+test('explorer retains original IDs, groups panels into structure-local rows and leaves drawing unchanged',()=>{const before=JSON.stringify(layout),nodes=flatten(buildExplorer(layout,sites));const rows=nodes.filter(n=>n.kind==='row');assert.deepEqual(rows.map(n=>n.ids),[['p1','p2'],['p3','p4']]);assert.equal(nodes.find(n=>n.kind==='structure').id,'st');assert.equal(nodes.find(n=>n.kind==='site').label,'Roof site');assert.equal(JSON.stringify(layout),before);assert.equal(new Set(nodes.map(n=>n.key)).size,nodes.length);});
+test('electrical tree preserves string memberships, MPPT and unassigned modules',()=>{const nodes=flatten(buildExplorer(layout,sites));assert.deepEqual(nodes.find(n=>n.kind==='mppt').ids,['p1','p2']);assert.equal(nodes.find(n=>n.kind==='mppt').mpptNo,1);assert.deepEqual(nodes.find(n=>n.id==='unassigned').children.map(n=>n.id),['p3','p4']);assert.equal(nodes.filter(n=>n.kind==='string').length,2);});
+test('roof and obstacle entries have their actual polygon coordinates',()=>{const nodes=flatten(buildExplorer(layout,sites));assert.deepEqual(nodes.find(n=>n.kind==='roof').points,layout.roofLayout.boundary);assert.deepEqual(nodes.find(n=>n.kind==='obstacle').points,layout.roofLayout.obstacles[0]);});
+test('workspace preferences are safe, clamped and recover from invalid storage',()=>{assert.deepEqual(readWorkspacePreferences('{bad'),{leftWidth:240,rightWidth:280,leftOpen:true,rightOpen:true});assert.deepEqual(readWorkspacePreferences('{"leftWidth":900,"rightWidth":5,"leftOpen":false,"rightOpen":"bad"}'),{leftWidth:420,rightWidth:180,leftOpen:false,rightOpen:true});assert.equal(clampSidebar(NaN),240);assert.deepEqual(readWorkspacePreferences('null'),readWorkspacePreferences(null));});
+test('rotated structure rows are identified in local axes',()=>{const rotated={...st,rotation:90},cx=st.x+st.w/2,cy=st.y+st.h/2;const ps=panels.map(p=>{const x=p.x+p.w/2-cx,y=p.y+p.h/2-cy;return {...p,x:cx-y-p.w/2,y:cy+x-p.h/2,rotation:90};});const rows=flatten(buildExplorer({...layout,structures:[rotated],panels:ps},sites)).filter(n=>n.kind==='row');assert.deepEqual(rows.map(n=>n.ids),[['p1','p2'],['p3','p4']]);});
