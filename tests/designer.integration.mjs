@@ -61,6 +61,18 @@ const docDraft=ok(await call('a',designs,'POST',{layout:documented}),201);assert
 const invalidDoc=structuredClone(documented);invalidDoc.branding.logo='data:image/svg+xml;base64,AAAA';assert.equal((await call('a',designs+'/'+docDraft.revision.id,'PATCH',{layout:invalidDoc},tag(docDraft.revision))).status,400);
 const invalidArrow=structuredClone(documented);invalidArrow.annotations[0].targetX=invalidArrow.annotations[0].x;invalidArrow.annotations[0].targetY=invalidArrow.annotations[0].y;assert.equal((await call('a',designs+'/'+docDraft.revision.id,'PATCH',{layout:invalidArrow},tag(docDraft.revision))).status,400);assert.deepEqual(ok(await call('a',designs+'/'+docDraft.revision.id)).layout,documented);
 console.log('Designer Enhancements 3 annotations and branding round-trip, invalid payload and tenant isolation checks passed');
+// VD-09: new dimension fields survive persistence; stale simultaneous saves cannot replace the winner.
+const refined=structuredClone(documented);refined.annotations.push({id:randomUUID(),kind:'dimension',x:10,y:20,targetX:110,targetY:20,text:'100.00 canvas units',size:14,dimensionAxis:'horizontal',dimensionOffset:30});
+const vd9=ok(await call('a',designs,'POST',{layout:refined}),201);assert.deepEqual(vd9.layout,refined);
+const refinedA=structuredClone(refined),refinedB=structuredClone(refined);refinedA.annotations.at(-1).dimensionOffset=40;refinedB.annotations.at(-1).dimensionOffset=50;
+const keyA=randomUUID(),keyB=randomUUID();const same=tag(vd9.revision),url=designs+'/'+vd9.revision.id;
+const simultaneous=await Promise.all([call('a',url,'PATCH',{layout:refinedA},{...same,'Idempotency-Key':keyA}),call('a',url,'PATCH',{layout:refinedB},{...same,'Idempotency-Key':keyB})]);assert.deepEqual(simultaneous.map(v=>v.status).sort(),[200,412]);
+const winner=simultaneous[0].status===200?0:1,winningLayout=winner===0?refinedA:refinedB;assert.deepEqual(ok(await call('a',url)).layout,winningLayout);
+const replay=ok(await call('a',url,'PATCH',{layout:winningLayout},{...same,'Idempotency-Key':winner===0?keyA:keyB}));assert.equal(replay.revision.rowVersion,simultaneous[winner].data.revision.rowVersion);assert.deepEqual(replay.layout,winningLayout);
+const invalidOffset=structuredClone(winningLayout);invalidOffset.annotations.at(-1).dimensionOffset=100001;assert.equal((await call('a',url,'PATCH',{layout:invalidOffset},tag(replay.revision))).status,400);
+// Save and reload a synthetic 5,000-panel drawing, never a real customer project.
+const largeStructure={...shape(),x:0,y:0,w:6000,h:6000,name:'VD09 synthetic grid',siteId:site.id,kind:'roof',panelGap:5};const largeLayout={structures:[largeStructure],panels:Array.from({length:5000},(_,i)=>({...shape(),x:20+i%100*52,y:30+Math.floor(i/100)*75,w:42,h:65,structureId:largeStructure.id,equipmentId:panel.id})),inverters:[],strings:[]};const largeStart=performance.now();const largeDraft=ok(await call('a',designs,'POST',{layout:largeLayout}),201);const largeLoaded=ok(await call('a',designs+'/'+largeDraft.revision.id));assert.deepEqual(largeLoaded.layout,largeLayout);console.log(`VD09 disposable 5000 panel save/reload: ${(performance.now()-largeStart).toFixed(1)} ms`);
+
 
 // UI-06.2 protects site IDs inside layout JSON, including archived revision history.
 const protectedSite=ok(await call('a',path+'/sites','POST',{name:'Historical design site',address:''}),201);

@@ -52,3 +52,21 @@ export function svgExport(g:SldGraph,source:string,project:string){
  const lines=schedule.flatMap(s=>wrapLines(s,max));const fullHeight=height+lines.length*17+55;
  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${fullHeight}" viewBox="0 0 ${width} ${fullHeight}" font-family="Arial,sans-serif"><rect width="100%" height="100%" fill="white"/>${heading(g.title,30,30,23,700)}${heading(project+' · '+source,30,53)}${g.edges.map(e=>{const pts=edgePoints(g,e);if(!pts.length)return '';const mid=edgeLabelPoint(pts)!;return `<g><title>${xml(e.label+' '+(e.cableLabel??''))}</title><polyline points="${pts.map(p=>`${p.x},${p.y}`).join(' ')}" fill="none" stroke="${e.generated?'#1e526b':'#64748b'}" stroke-width="2"/>${heading(e.label,mid.x+5,mid.y-5,11)}${e.cableLabel?heading(e.cableLabel,mid.x+5,mid.y+14,10):''}</g>`;}).join('')}${g.nodes.map(n=>`<g transform="translate(${n.x} ${n.y})"><title>${xml(n.label+' — '+n.detail)}</title><rect width="${NODE_W}" height="${NODE_H}" rx="5" fill="#f4f8fa" stroke="#456c7d"/><path d="${symbolPath(n.kind)}" transform="translate(8 11)" fill="none" stroke="#234e61" stroke-width="1.5"/>${heading(n.label.slice(0,34),42,19,13,700)}${wrapLines(n.detail,43).slice(0,4).map((l,i)=>heading(l,10,36+13*i,11)).join('')}</g>`).join('')}<rect x="20" y="${height}" width="${width-40}" height="${fullHeight-height-15}" fill="none" stroke="#64748b"/>${lines.map((line,i)=>heading(line,30,height+25+i*17,12,i===1||line==='COMPONENT SPECIFICATIONS'||line==='CONNECTION SCHEDULE'?700:400)).join('')}</svg>`;
 }
+
+// Reflow presentation only. Generated IDs, specifications and topology remain unchanged.
+// Clear custom bends only after explicit confirmation in the UI.
+export function arrangeSld(g:SldGraph):SldGraph {
+ const rank=new Map<string,number>();
+ for(const n of g.nodes)rank.set(n.id,n.kind==='string'?0:n.kind==='combiner'||n.kind==='routing'?1:n.kind==='inverter'?2:3);
+ // Bounded propagation for downstream manual circuits, including cyclic user-created graphs.
+ for(let i=0;i<Math.min(g.nodes.length,12);i++){
+  let changed=false;
+  for(const e of g.edges){const to=g.nodes.find(n=>n.id===e.to);if(!to||to.generated)continue;const next=Math.min(12,(rank.get(e.from)??0)+1);if(next>(rank.get(e.to)??0)){rank.set(e.to,next);changed=true;}}
+  if(!changed)break;
+ }
+ const rows=new Map<number,number>();
+ const nodes=g.nodes.map(n=>{const col=rank.get(n.id)??0,row=rows.get(col)??0;rows.set(col,row+1);return {...n,x:40+col*370,y:100+row*118};});
+ // Very large graphs can exceed the allowed coordinate range; fail instead of overlapping nodes.
+ if(nodes.some(n=>n.y>60000))throw Error('Too many components in a single column. Arrange manually.');
+ return {...g,nodes,edges:g.edges.map(e=>({...e,bends:[]}))};
+}

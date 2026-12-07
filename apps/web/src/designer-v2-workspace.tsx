@@ -41,3 +41,8 @@ export function CommandSearch({commands,onClose}:{commands:WorkspaceCommand[];on
  function run(c:WorkspaceCommand){if(c.enabled){onClose();c.run();}}
  return <div className="vd2-command-search" role="region" aria-label="Designer command search" onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();onClose();}if(e.key==='Enter'&&e.target===input.current){e.preventDefault();const c=filtered.find(v=>v.enabled);if(c)run(c);}}}><div className="vd2-panel-title"><strong>Find a command</strong><button type="button" aria-label="Close command search" onClick={onClose}>×</button></div><input ref={input} value={query} onChange={e=>setQuery(e.target.value)} aria-label="Search Designer commands" placeholder="Find drawing tools…"/><div className="vd2-command-list">{filtered.map(c=><button type="button" key={c.id} disabled={!c.enabled} onClick={()=>run(c)}><span>{c.label}</span><kbd>{c.shortcut}</kbd></button>)}{!filtered.length&&<p>No commands match.</p>}</div></div>;
 }
+
+export function RememberedDetails({name,initialOpen=false,className,children}:{name:string;initialOpen?:boolean;className?:string;children:React.ReactNode}){
+ const key=`solarwise.designer.section.${name}`;const [open,setOpen]=useState(()=>{try{const v=localStorage.getItem(key);return v===null?initialOpen:v==='true';}catch{return initialOpen;}});
+ return <details className={className} open={open} onToggle={e=>{const value=e.currentTarget.open;setOpen(value);try{localStorage.setItem(key,String(value));}catch{/* preference only */}}}>{children}</details>;
+}

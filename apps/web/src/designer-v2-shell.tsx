@@ -15,12 +15,12 @@ export function DesignerWorkspaceTabs({value,onChange}:{value:DesignerWorkspaceM
   </nav>;
 }
 
-type Status = {ready:boolean;busy:boolean;dirty:boolean;saved:boolean;readOnly:boolean;panels:number;structures:number;inverters:number;strings:number;kwp:number;errors:number;warnings:number};
+type Status = {failed?:boolean;ready:boolean;busy:boolean;dirty:boolean;saved:boolean;readOnly:boolean;panels:number;structures:number;inverters:number;strings:number;unassigned:number;terminated:number;kwp:number;errors:number;warnings:number};
 export function DesignerWorkspaceStatus(p:Status){
-  const label=p.busy?'Working…':!p.ready?'Not loaded':p.dirty?'Unsaved changes':p.readOnly?'Read-only':p.saved?'Saved':'New draft';
+  const label=p.busy?'Working…':p.failed?'Save failed':!p.ready?'Not loaded':p.dirty?'Unsaved changes':p.readOnly?'Read-only':p.saved?'Saved':'New draft';
   return <div className="vd2-status" aria-label="Design summary">
     <span className={`vd2-save-state${p.dirty?' is-dirty':''}`} role="status"><i aria-hidden="true"/>{label}</span>
-    <span><b>{p.panels}</b> panels</span><span><b>{p.structures}</b> structures</span><span><b>{p.inverters}</b> inverters</span><span><b>{p.strings}</b> strings</span><span><b>{Number.isFinite(p.kwp)?p.kwp.toFixed(3):'—'}</b> kWp</span>
+    <span><b>{p.panels}</b> panels</span><span><b>{p.structures}</b> structures</span><span><b>{p.inverters}</b> inverters</span><span><b>{p.strings}</b> strings ({p.terminated} terminated)</span><span><b>{p.unassigned}</b> unassigned</span><span><b>{Number.isFinite(p.kwp)?p.kwp.toFixed(3):'—'}</b> kWp</span>
     <span className={p.errors?'vd2-errors':''}><b>{p.errors}</b> errors</span><span className={p.warnings?'vd2-warnings':''}><b>{p.warnings}</b> warnings</span>
   </div>;
 }

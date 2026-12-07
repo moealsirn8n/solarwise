@@ -1,12 +1,13 @@
 // Browser regression of the actual Designer, using only in-memory fixtures.
 // Run from the project root after npm install; no API, DB, or customer data is used.
 import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {createServer} from 'vite';
 import react from '@vitejs/plugin-react';
 import {chromium} from 'playwright';
 const root=fileURLToPath(new URL('../apps/web/',import.meta.url));
-const server=await createServer({root,configFile:false,plugins:[react()],server:{host:'127.0.0.1',strictPort:false},clearScreen:false});
+const server=await createServer({root,configFile:false,plugins:[react(),{name:'vd09-image-csp',configureServer(server){server.middlewares.use((req,res,next)=>{res.setHeader('Content-Security-Policy',"img-src 'self' data: blob:");next();});}}],server:{host:'127.0.0.1',strictPort:false},clearScreen:false});
 let browser;
 try{
  await server.listen();
@@ -40,6 +41,11 @@ try{
   assert.equal(await page.locator('.designer-v2').getAttribute('data-workspace'),mode);
   assert.equal(await tab(label).getAttribute('aria-pressed'),'true');
   assert.equal(await drawing.isVisible(),mode==='layout'||mode==='electrical');
+  assert.equal(await page.getByText('Electrical topology',{exact:true}).count(),0);
+  assert.equal(await page.locator('summary').filter({hasText:/^Live MPPT inputs$/}).isVisible(),mode==='layout'||mode==='electrical');
+  assert.equal(await page.locator('[aria-label="Selected object tools"]').count(),1);
+  assert.equal(await page.locator('.designer-right [aria-label="Panel selection"]').isVisible(),mode==='layout'||mode==='electrical');
+  assert.equal(await page.locator('.designer-right summary').filter({hasText:/^String editing & assignment$/}).isVisible(),mode==='layout'||mode==='electrical');
   await check('workspace '+mode);
  }
  assert.equal(await drawing.getAttribute('viewBox'),originalCamera,'Workspace changes must preserve camera');
@@ -59,10 +65,14 @@ try{
  assert.equal(Number(await resize.getAttribute('aria-valuenow')),Math.min(420,width+10));
  await button('Canvas only').click();assert.equal(await page.locator('.designer-left').isVisible(),false);assert.equal(await page.locator('.designer-right').isVisible(),false);
  await button('Exit canvas-only').click();assert.equal(await page.locator('.designer-left').isVisible(),true);assert.equal(await page.locator('.designer-right').isVisible(),true);
- await page.getByRole('button',{name:'Collapse design explorer'}).click();assert.equal(await page.locator('.designer-left').isVisible(),false);await button('Show components').click();
+ await page.getByRole('button',{name:'Collapse design explorer'}).click();assert.equal(await page.locator('.designer-left').isVisible(),false);await button('Show Explorer').click();
  await page.getByRole('button',{name:'Collapse properties inspector'}).click();assert.equal(await page.locator('.designer-right').isVisible(),false);await button('Show inspector').click();
  await button('Commands · Ctrl+K').click();await page.getByLabel('Search Designer commands').fill('Fit drawing');
  await page.getByRole('button',{name:'Fit drawing F',exact:true}).click();assert.equal(await page.getByLabel('Search Designer commands').count(),0);
+ // Commands must work after interacting with toolbar or explorer, not only after focusing the SVG.
+ await button('Fit').click();await page.keyboard.press('h');assert.ok(!(await button('Pan').getAttribute('class')??'').includes('secondary'));
+ await page.keyboard.press('v');assert.ok(!(await button('Select / move').getAttribute('class')??'').includes('secondary'));
+ await search.focus();await page.keyboard.type('h');assert.equal(await search.inputValue(),'h');assert.ok(!(await button('Select / move').getAttribute('class')??'').includes('secondary'));await search.clear();
  await check('workspace explorer and controls');
  await tab('Electrical Design').click();
  for(let i=0;i<5;i++){
@@ -85,6 +95,10 @@ try{
  for(const revision of ['rev-b','rev-a','rev-b','rev-a']){await page.getByLabel('Open revision').selectOption(revision);await page.waitForFunction(id=>document.querySelector('select[aria-label="Open revision"]')?.value===id,revision);await check('switch '+revision);}
  await tab('2D Layout').click();
  for(let i=0;i<3;i++){await button('Open layout planner').click();await check('open roof');await button('Close layout planner').click();await check('close roof');}
+ // Verify remembered section state and export image CSP on a synthetic drawing.
+ const mppt=page.locator('.designer-right summary').filter({hasText:/^Live MPPT inputs$/});await mppt.click();await page.waitForFunction(()=>localStorage.getItem('solarwise.designer.section.mppt')==='false');await page.reload();await page.getByLabel('Open revision').waitFor();await page.waitForFunction(()=>document.querySelector('select[aria-label="Open revision"]')?.value==='rev-a');assert.equal(await mppt.evaluate(el=>el.parentElement.open),false);await mppt.click();
+ const [download]=await Promise.all([page.waitForEvent('download',{timeout:30000}),button('PNG').click()]);const pngPath=await download.path();assert.ok(pngPath);const png=await fs.readFile(pngPath);assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+ await button('Export PDF').click();const [popup]=await Promise.all([page.waitForEvent('popup'),button('Print / Save as PDF').click()]);await popup.getByRole('button',{name:'Print / Save as PDF'}).waitFor();await popup.waitForFunction(()=>{const images=[...document.querySelectorAll('img.drawing')];return images.length>0&&images.every(img=>img.complete&&img.naturalWidth>0)&&!document.querySelector('button')?.disabled;},{},{timeout:30000});const pdf=await popup.pdf({printBackground:true,preferCSSPageSize:true});assert.equal(pdf.subarray(0,4).toString(),'%PDF');await popup.close();await button('Close').click();
  assert.deepEqual(exceptions,[]);assert.deepEqual(keyWarnings,[]);
  console.log(`Designer controls browser regression passed: ${actions} checks, exactly one of each tool, no drawing mutations.`);
 }finally{try{await browser?.close();}finally{await server.close();}}

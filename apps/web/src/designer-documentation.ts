@@ -13,7 +13,9 @@ export function changeAnnotation(layout:Layout,id:string,update:Partial<Omit<Ann
  const a=layout.annotations?.find(a=>a.id===id);if(!a)throw Error('Select an existing annotation');
  const next={...a,...update,text:(update.text??a.text).trim()};
  if(!next.text||next.text.length>160||!coord(next.x)||!coord(next.y)||!coord(next.targetX)||!coord(next.targetY)||!Number.isFinite(next.size)||next.size<10||next.size>48)throw Error('Invalid annotation: text (1–160 characters), size (10–48), or coordinates');
- if(next.kind==='arrow'&&Math.hypot(next.targetX-next.x,next.targetY-next.y)<1)throw Error('Arrow must have distinct endpoints');
+ if(next.dimensionOffset!==undefined&&!coord(next.dimensionOffset))throw Error('Invalid dimension offset');
+ if((next.kind==='arrow'||next.kind==='dimension')&&Math.hypot(next.targetX-next.x,next.targetY-next.y)<1)throw Error('Arrow must have distinct endpoints');
+ if(next.kind==='dimension')next.text=dimensionLabel({x:next.x,y:next.y},{x:next.targetX,y:next.targetY},layout.roof?.mmPerUnit);
  return {...layout,annotations:layout.annotations!.map(v=>v.id===id?next:v)};
 }
 export function addAnnotation(layout:Layout,id:string,kind:Annotation['kind'],p:Point,text:string):Layout{
@@ -39,3 +41,5 @@ export function schedules(l:Layout,catalog:ScheduleCatalog[]):ScheduleTable[]{
  return [{title:'String schedule',subtitle:'STC voltages and DC capacity from recorded module data. Cold Voc requires valid module temperature coefficients and design temperature. — = unavailable; unassigned strings are included.',columns:[{label:'String',width:18},{label:'Modules',width:9},{label:'Voc (V)',width:10},{label:'Vmp (V)',width:10},{label:'Cold Voc (V)',width:12},{label:'DC kWp',width:11},{label:'Inverter',width:20},{label:'MPPT / PV',width:10}],rows:stringRows},{title:'Equipment schedule',subtitle:'Quantities and ratings from components in this drawing only; not a procurement BOM. Model revisions are listed separately.',columns:[{label:'Type',width:17},{label:'Manufacturer / model',width:48},{label:'Rev.',width:9},{label:'Qty',width:9},{label:'Unit rating',width:17}],rows:eqRows}];
 }
 export function paginateSchedules(tables:ScheduleTable[],pageSize=18):SchedulePage[]{if(!Number.isInteger(pageSize)||pageSize<1||pageSize>18)throw Error('Invalid schedule page size');return tables.flatMap(table=>{const parts=Math.max(1,Math.ceil(table.rows.length/pageSize));return Array.from({length:parts},(_,i)=>({table,rows:table.rows.slice(i*pageSize,(i+1)*pageSize),part:i+1,parts}));});}
+
+export function dimensionLabel(a:Point,b:Point,scale?:number):string {const length=Math.hypot(b.x-a.x,b.y-a.y);return scale&&Number.isFinite(scale)&&scale>0?`${(length*scale/1000).toFixed(3)} m`:`${length.toFixed(2)} canvas units`; }
