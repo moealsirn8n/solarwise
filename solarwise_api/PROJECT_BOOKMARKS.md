@@ -12,6 +12,19 @@ Open [the local project list](http://localhost:5173/projects) and sign in to the
 
 The existing project sections each have a URL. Signed-out users return to their bookmarked page after login. A person with several memberships must select the company that owns the project. Direct links use the same API permissions as the original workspace. Exact saved-revision URLs are planned for the Designer batch.
 
+## Individual record links
+
+| In the project workspace | Open the record | Bookmark path after the project UUID |
+| --- | --- | --- |
+| Workflow | Click a workflow task title | `/tasks/<task UUID>` |
+| Site Operations | Click a site task title | `/site-tasks/<site task UUID>` |
+| Project Library → Documents | Click a document title | `/documents/<document UUID>` |
+| Project Library → Photos | Click the photo's category link | `/photos/<photo UUID>` |
+
+Each page has a **Copy link** action labeled for the record type. Open a link in a second tab, refresh it, and confirm that the same task, document version list, or photo appears. Task pages link back to the existing task controls. File downloads and photo previews require file-read permission. A recipient needs access to the project and the corresponding record type.
+
+The task and photo detail reads are `GET /api/v1/projects/:projectId/tasks/:taskId` and `GET /api/v1/projects/:projectId/library/photos/:photoId`. Site tasks and documents use their existing detail endpoints under `site-operations/tasks` and `library/documents`. Record bookmarks contain database IDs and use the recipient's own session.
+
 ## Manual acceptance
 
 1. Open a project, select Schedule, bookmark the address and refresh. Confirm the same project and schedule are visible.

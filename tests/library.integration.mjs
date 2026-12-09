@@ -12,6 +12,13 @@ assert.equal((await call('a',reports,'POST',{...report,siteIds:[otherSite.id],ac
 let r=ok(await call('a',reports,'POST',report),201);const rid=r.report.id;assert.equal(r.activities.length,1);assert.equal(r.report.status,'DRAFT');assert.equal((await call('b',reports+'/'+rid)).status,404);assert.equal((await call('a',other+'/daily-reports/'+rid)).status,404);
 const imageBytes=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j5l8AAAAASUVORK5CYII=','base64');const image={name:'evidence.png',mime:'image/png',base64:imageBytes.toString('base64')};
 const ph=ok(await call('a',lib+'/photos','POST',{siteId:site.id,reportId:rid,category:'STRUCTURE',file:image}),201);assert.equal((await call('a',reports+'/'+rid,'PATCH',report,r.report.rowVersion)).status,412);r=ok(await call('a',reports+'/'+rid));assert.equal(r.photos.length,1);
+for(const [resource,id] of [['/tasks/',task.id],['/library/photos/',ph.id]]){
+ const record=ok(await call('a',path+resource+id));
+ assert.equal(record.id,id);
+ assert.equal((await call('a',other+resource+id)).status,404);
+ assert.equal((await call('b',path+resource+id)).status,404);
+ assert.equal((await call('a',path+resource+randomUUID())).status,404);
+}
 const file=lib+'/files/'+ph.fileId;const download=await call('a',file);assert.equal(download.status,200);assert.deepEqual(download.bytes,imageBytes);assert.equal((await call('b',file)).status,404);assert.equal((await call('a',other+'/library/files/'+ph.fileId)).status,404);
 assert.equal(ok(await call('a',reports+'?from=2026-11-18&to=2026-11-18'))[0].previewFileId,ph.fileId);assert.equal(ok(await call('a',reports+'?from=2026-11-19')).length,0);
 let stage=ok(await call('a',reports+'/'+rid+'/submit','POST',{},r.report.rowVersion),201);assert.equal((await call('a',reports+'/'+rid+'/approve','POST',{},stage.rowVersion)).status,409);stage=ok(await call('a',reports+'/'+rid+'/review','POST',{},stage.rowVersion),201);stage=ok(await call('a',reports+'/'+rid+'/approve','POST',{},stage.rowVersion),201);assert.equal(stage.status,'APPROVED');assert.equal((await call('a',reports+'/'+rid,'PATCH',report,stage.rowVersion)).status,409);assert.equal((await call('a',lib+'/photos','POST',{siteId:site.id,reportId:rid,category:'STRUCTURE',file:image})).status,409);assert.deepEqual(ok(await call('a',path+'/progress')),initial);

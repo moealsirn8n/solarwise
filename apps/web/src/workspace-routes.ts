@@ -14,6 +14,18 @@ export const projectSections:Record<string,string>={
 };
 
 export const validId=(value:string)=>/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
+export const projectResources={
+ tasks:{label:'Workflow task',section:'Workflow',permission:'project.read',api:'tasks'},
+ 'site-tasks':{label:'Site task',section:'Site Operations',permission:'project.site.read',api:'site-operations/tasks'},
+ documents:{label:'Document',section:'Project Library',permission:'document.read',api:'library/documents'},
+ photos:{label:'Photo',section:'Project Library',permission:'photo.read',api:'library/photos'},
+} as const;
+export type ProjectResource=keyof typeof projectResources;
+export function resourcePath(project:string,kind:ProjectResource,id:string){
+ if(!validId(project)||!validId(id))throw Error('Invalid project record');
+ return '/projects/'+project+'/'+kind+'/'+id;
+}
+export const libraryFilePath=(project:string,file:string)=>'/api/v1/projects/'+project+'/library/files/'+file;
 export function projectPath(id:string,section='Overview',taskId?:string){
  const segment=projectSections[section];
  if(!Object.hasOwn(projectSections,section)||!validId(id))throw Error('Invalid project destination');
@@ -25,6 +37,11 @@ export function projectPath(id:string,section='Overview',taskId?:string){
 export function safeReturnPath(value:unknown):string|null{
  if(typeof value!=='string')return null;
  if(Object.values(workspacePaths).includes(value))return value;
+ const record=/^\/projects\/([^/]+)\/([a-z-]+)\/([^/?#]+)\/?$/.exec(value);
+ if(record&&validId(record[1])&&Object.hasOwn(projectResources,record[2])&&validId(record[3]))
+  return resourcePath(record[1],record[2] as ProjectResource,record[3]);
+ const photos=/^\/projects\/([^/]+)\/documents\?view=photos$/.exec(value);
+ if(photos&&validId(photos[1]))return value;
  const match=/^\/projects\/([^/?#]+)(?:\/([a-z-]+))?\/?(?:\?task=([^&#]+))?$/.exec(value);
  if(!match||!validId(match[1]))return null;
  const section=Object.keys(projectSections).find(key=>projectSections[key]===(match[2]||'overview'));

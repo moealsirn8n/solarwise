@@ -5,6 +5,7 @@ import {mkdir,writeFile} from 'node:fs/promises';
 import dotenv from 'dotenv';
 import {chromium} from 'playwright';
 import {assertDisposable} from '../scripts/test-environment.mjs';
+import {checkProjectRecords} from './project-records.browser.mjs';
 import {measureScreen} from './routing-measurements.mjs';
 dotenv.config();assertDisposable(process.env);
 const base=process.env.APP_ORIGIN,suffix=randomUUID().slice(0,8),project='Browser solar '+suffix,client='Browser client '+suffix,requirement='Urgent cable requirement '+suffix;
@@ -134,18 +135,20 @@ try{
   await other.goto(base+'/projects/'+randomUUID()+'/overview');
   await other.locator('.project-area [role="alert"]').waitFor();
   await other.close();
+  step='Individual project record bookmarks';
+  const documentBookmark=await checkProjectRecords(cold,base,href.slice(0,-'/overview'.length),secondId,csrf,requirement);
   const anonymous=await browser.newContext();
   try{
    const bookmark=await anonymous.newPage();
-   await bookmark.goto(base+href);
+   await bookmark.goto(base+documentBookmark);
    await bookmark.getByRole('heading',{name:'Sign in',exact:true}).waitFor();
    await bookmark.waitForURL(base+'/login');
    await bookmark.reload();
    await bookmark.getByLabel('Email',{exact:true}).fill(`browser-${suffix}@example.test`);
    await bookmark.getByLabel('Password',{exact:true}).fill('Sw!123');
    await bookmark.getByRole('button',{name:'Sign in',exact:true}).click();
-   await bookmark.getByRole('heading',{name:project,exact:true}).waitFor();
-   assert.equal(new URL(bookmark.url()).pathname,href);
+   await bookmark.getByRole('heading',{name:'Roof drawing',exact:true}).waitFor();
+   assert.equal(new URL(bookmark.url()).pathname,documentBookmark);
   }finally{await anonymous.close();}
   for(const path of ['/api/v1/no-such-handler','/assets/missing.js','/private-files/test']){
    const missing=await cold.request.get(base+path,{headers:{Accept:'text/html'}});

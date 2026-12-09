@@ -1,10 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {projectPath, projectSections, safeReturnPath, workspacePaths} from '../apps/web/src/workspace-routes.ts';
+import {projectPath, projectSections, projectResources, resourcePath, safeReturnPath, workspacePaths} from '../apps/web/src/workspace-routes.ts';
 import {projectGroups} from '../apps/web/src/project-workspace-model.ts';
 
 const project='f74fecef-7476-41d3-8346-b51451c83441';
 const task='0e087221-3df0-4171-91f2-cf1b98f26daa';
+
+test('record bookmarks restore the two owner IDs and record type',()=>{
+ for(const kind of Object.keys(projectResources)){
+  const url=resourcePath(project,kind,task);
+  assert.equal(safeReturnPath(url),url);
+  assert.equal(safeReturnPath(url.replace(task,'missing')),null);
+  assert.equal(safeReturnPath(url+'?token=secret'),null);
+ }
+ assert.equal(safeReturnPath('/projects/'+project+'/documents?view=photos'),'/projects/'+project+'/documents?view=photos');
+});
 
 test('every current project section has a unique bookmark and survives login',()=>{
  const names=projectGroups.flatMap(group=>group.sections);
