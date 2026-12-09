@@ -6,6 +6,7 @@ import {fileURLToPath} from 'node:url';
 import {createServer} from 'vite';
 import react from '@vitejs/plugin-react';
 import {chromium} from 'playwright';
+import {measureScreen} from './routing-measurements.mjs';
 const root=fileURLToPath(new URL('../apps/web/',import.meta.url));
 const server=await createServer({root,configFile:false,plugins:[react(),{name:'vd09-image-csp',configureServer(server){server.middlewares.use((req,res,next)=>{res.setHeader('Content-Security-Policy',"img-src 'self' data: blob:");next();});}}],server:{host:'127.0.0.1',strictPort:false},clearScreen:false});
 let browser;
@@ -100,5 +101,10 @@ try{
  const [download]=await Promise.all([page.waitForEvent('download',{timeout:30000}),button('PNG').click()]);const pngPath=await download.path();assert.ok(pngPath);const png=await fs.readFile(pngPath);assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
  await button('Export PDF').click();const [popup]=await Promise.all([page.waitForEvent('popup'),button('Print / Save as PDF').click()]);await popup.getByRole('button',{name:'Print / Save as PDF'}).waitFor();await popup.waitForFunction(()=>{const images=[...document.querySelectorAll('img.drawing')];return images.length>0&&images.every(img=>img.complete&&img.naturalWidth>0)&&!document.querySelector('button')?.disabled;},{},{timeout:30000});const pdf=await popup.pdf({printBackground:true,preferCSSPageSize:true});assert.equal(pdf.subarray(0,4).toString(),'%PDF');await popup.close();await button('Close').click();
  assert.deepEqual(exceptions,[]);assert.deepEqual(keyWarnings,[]);
+ const large=await browser.newPage({viewport:{width:1440,height:1000}});
+ await measureScreen(large,'400-panel Designer (cold fixture)',()=>
+  large.goto(`http://127.0.0.1:${address.port}/tests/designer-controls-fixture.html?size=large`,{waitUntil:'commit'}),()=>
+  large.getByText('400 panels',{exact:true}).first().waitFor());
+ await large.close();
  console.log(`Designer controls browser regression passed: ${actions} checks, exactly one of each tool, no drawing mutations.`);
 }finally{try{await browser?.close();}finally{await server.close();}}

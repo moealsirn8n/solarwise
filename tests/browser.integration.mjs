@@ -5,12 +5,18 @@ import {mkdir,writeFile} from 'node:fs/promises';
 import dotenv from 'dotenv';
 import {chromium} from 'playwright';
 import {assertDisposable} from '../scripts/test-environment.mjs';
+import {measureScreen} from './routing-measurements.mjs';
 dotenv.config();assertDisposable(process.env);
 const base=process.env.APP_ORIGIN,suffix=randomUUID().slice(0,8),project='Browser solar '+suffix,client='Browser client '+suffix,requirement='Urgent cable requirement '+suffix;
 const browser=await chromium.launch({headless:true});const context=await browser.newContext({viewport:{width:1280,height:800}});const page=await context.newPage();page.setDefaultTimeout(15000);const exceptions=[];page.on('pageerror',e=>exceptions.push(e.message));
 const btn=(name)=>page.getByRole('button',{name,exact:true});const sidebar=name=>page.locator('aside').getByRole('button',{name,exact:true});const waitText=async(t)=>page.getByText(t,{exact:true}).first().waitFor({state:'visible'});
 let step='Registration';
 try{
+ // A fragment invite must open its own form even before session restoration.
+ const invitePage=await context.newPage();
+ await invitePage.goto(base+'/#invite=disposable-ui-fixture');
+ await invitePage.getByRole('heading',{name:'Accept invitation',exact:true}).waitFor();
+ await invitePage.close();
  await page.goto(base);await btn('Create a company').click();
  await page.getByLabel('Email',{exact:true}).fill(`browser-${suffix}@example.test`);await page.getByLabel('Your name',{exact:true}).fill('Browser supervisor');await page.getByLabel('Company name',{exact:true}).fill('Browser test '+suffix);await page.getByLabel('Company slug',{exact:true}).fill('browser-'+suffix);await page.getByLabel('Password',{exact:true}).fill('Sw!123');
  await btn('Show password').click();assert.equal(await page.locator('input[name=password]').getAttribute('type'),'text');await btn('Hide password').click();await btn('Create workspace').click();await page.getByRole('heading',{name:'Project control center',exact:true}).waitFor({state:'visible'});
@@ -44,6 +50,7 @@ try{
  assert.equal(await fieldTask.locator('input:visible,select:visible,textarea:visible').count(),1);
  await fieldTask.getByText('Add details',{exact:true}).click();
  await fieldTask.getByLabel('Due date').fill('2027-04-01');
+ await fieldTask.getByLabel('Assigned project member').selectOption({label:'Browser supervisor'});
  await fieldTask.getByText('Add details',{exact:true}).click();
  await fieldTask.getByLabel('Task name').fill('Confirm roof access');
  await fieldTask.getByRole('button',{name:'Save task'}).click();
@@ -89,6 +96,27 @@ try{
  await sidebar('Dashboard').click();await page.getByRole('heading',{name:'Project control center',exact:true}).waitFor({state:'visible'});await btn('View all requirements').click();await page.getByRole('heading',{name:'All project requirements',exact:true}).waitFor({state:'visible'});
  const queueRows=page.locator('.dash-area section').filter({has:page.getByRole('heading',{name:'All project requirements',exact:true})}).locator('table tbody tr');const urgentRow=queueRows.filter({hasText:requirement});
  try{await urgentRow.waitFor({state:'visible'});assert.equal(await urgentRow.count(),1);await urgentRow.getByRole('cell',{name:'URGENT',exact:true}).waitFor({state:'visible'});assert.ok((await queueRows.first().innerText()).includes(requirement),'Urgent requirement must be first in the queue');}catch(error){console.error('Dashboard queue diagnostics:',JSON.stringify({alerts:await page.locator('.dash-area [role="alert"]').allTextContents(),rows:await queueRows.allTextContents()}));throw error;}
+ step='Workspace routing measurements';
+ // A fresh context reuses the synthetic session and starts with an empty HTTP cache.
+ const cold=await browser.newContext({storageState:await context.storageState(),viewport:{width:1280,height:800}});
+ try{
+  const measured=await cold.newPage();
+  await measureScreen(measured,'dashboard (cold)',()=>measured.goto(base,{waitUntil:'commit'}),()=>
+   measured.getByRole('heading',{name:'Project control center',exact:true}).waitFor());
+  await measured.locator('aside').getByRole('button',{name:'Projects',exact:true}).click();
+  const projectRow=measured.getByRole('row').filter({hasText:project});
+  await projectRow.waitFor();
+  await measured.waitForLoadState('networkidle');
+  await measureScreen(measured,'project overview (from list)',()=>projectRow.getByRole('button',{name:'Open',exact:true}).click(),()=>
+   measured.locator('.pw-site-list').getByText('Test roof',{exact:true}).waitFor());
+  const site=measured.getByRole('region',{name:'Site readiness',exact:true});
+  await site.getByRole('button',{name:/Test roof.*Confirm roof access/}).click();
+  const target=site.getByRole('button',{name:'Open task · Confirm roof access'});
+  await target.waitFor();
+  await measured.waitForLoadState('networkidle');
+  await measureScreen(measured,'site task (from overview)',()=>target.click(),()=>
+   measured.locator('article.rc8-focused').getByRole('button',{name:'Update status'}).waitFor());
+ }finally{await cold.close();}
  step='Mobile overflow';
  await page.setViewportSize({width:390,height:844});await page.waitForTimeout(200);const widths=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,client:document.documentElement.clientWidth}));assert.ok(widths.scroll<=widths.client+2,`Mobile page overflow: ${JSON.stringify(widths)}`);
  step='Sign out and browser exceptions';
