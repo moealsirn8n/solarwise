@@ -1,4 +1,4 @@
-// Disposable local UI smoke test. Run via verify:release:browser, which owns the API and Vite preview.
+// Disposable local UI smoke test. Run via verify:release:browser, which owns the API and built Nest web server.
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {mkdir,writeFile} from 'node:fs/promises';
@@ -9,7 +9,7 @@ import {measureScreen} from './routing-measurements.mjs';
 dotenv.config();assertDisposable(process.env);
 const base=process.env.APP_ORIGIN,suffix=randomUUID().slice(0,8),project='Browser solar '+suffix,client='Browser client '+suffix,requirement='Urgent cable requirement '+suffix;
 const browser=await chromium.launch({headless:true});const context=await browser.newContext({viewport:{width:1280,height:800}});const page=await context.newPage();page.setDefaultTimeout(15000);const exceptions=[];page.on('pageerror',e=>exceptions.push(e.message));
-const btn=(name)=>page.getByRole('button',{name,exact:true});const sidebar=name=>page.locator('aside').getByRole('button',{name,exact:true});const waitText=async(t)=>page.getByText(t,{exact:true}).first().waitFor({state:'visible'});
+const btn=(name)=>page.getByRole('button',{name,exact:true});const sidebar=name=>page.locator('aside').getByRole('link',{name,exact:true});const waitText=async(t)=>page.getByText(t,{exact:true}).first().waitFor({state:'visible'});
 let step='Registration';
 try{
  // A fragment invite must open its own form even before session restoration.
@@ -103,12 +103,55 @@ try{
   const measured=await cold.newPage();
   await measureScreen(measured,'dashboard (cold)',()=>measured.goto(base,{waitUntil:'commit'}),()=>
    measured.getByRole('heading',{name:'Project control center',exact:true}).waitFor());
-  await measured.locator('aside').getByRole('button',{name:'Projects',exact:true}).click();
+  await measured.locator('aside').getByRole('link',{name:'Projects',exact:true}).click();
   const projectRow=measured.getByRole('row').filter({hasText:project});
   await projectRow.waitFor();
+  const href=await projectRow.getByRole('link',{name:'Open',exact:true}).getAttribute('href');
+  assert.match(href,/^\/projects\/[\da-f-]{36}\/overview$/);
   await measured.waitForLoadState('networkidle');
-  await measureScreen(measured,'project overview (from list)',()=>projectRow.getByRole('button',{name:'Open',exact:true}).click(),()=>
+  await measureScreen(measured,'project overview (from list)',()=>projectRow.getByRole('link',{name:'Open',exact:true}).click(),()=>
    measured.locator('.pw-site-list').getByText('Test roof',{exact:true}).waitFor());
+  assert.equal(new URL(measured.url()).pathname,href);
+  await measured.reload();
+  await measured.getByRole('heading',{name:project,exact:true}).waitFor();
+  await measured.goBack();
+  await projectRow.waitFor();
+  await measured.goForward();
+  await measured.getByRole('heading',{name:project,exact:true}).waitFor();
+  const csrf=(await (await cold.request.get(base+'/api/v1/auth/csrf')).json()).data.csrfToken;
+  const clients=(await (await cold.request.get(base+'/api/v1/clients')).json()).data;
+  const second=await cold.request.post(base+'/api/v1/projects',{headers:{Origin:base,'X-CSRF-Token':csrf,'Idempotency-Key':randomUUID()},
+   data:{name:'Second '+project,clientId:clients.find(c=>c.name===client).id,application:'COMMERCIAL',systemType:'ON_GRID',site:{name:'Second roof',address:'Fixture address',area:'Fixture area'}}});
+  assert.equal(second.status(),201);
+  const secondId=(await second.json()).data.id;
+  const other=await cold.newPage();
+  await other.goto(base+'/projects/'+secondId);
+  await other.getByRole('heading',{name:'Second '+project,exact:true}).waitFor();
+  assert.equal(new URL(other.url()).pathname,'/projects/'+secondId+'/overview');
+  assert.equal(new URL(measured.url()).pathname,href);
+  await other.goto(base+'/projects/not-a-uuid');
+  await other.getByText('Page not found.',{exact:true}).waitFor();
+  await other.goto(base+'/projects/'+randomUUID()+'/overview');
+  await other.locator('.project-area [role="alert"]').waitFor();
+  await other.close();
+  const anonymous=await browser.newContext();
+  try{
+   const bookmark=await anonymous.newPage();
+   await bookmark.goto(base+href);
+   await bookmark.getByRole('heading',{name:'Sign in',exact:true}).waitFor();
+   await bookmark.waitForURL(base+'/login');
+   await bookmark.reload();
+   await bookmark.getByLabel('Email',{exact:true}).fill(`browser-${suffix}@example.test`);
+   await bookmark.getByLabel('Password',{exact:true}).fill('Sw!123');
+   await bookmark.getByRole('button',{name:'Sign in',exact:true}).click();
+   await bookmark.getByRole('heading',{name:project,exact:true}).waitFor();
+   assert.equal(new URL(bookmark.url()).pathname,href);
+  }finally{await anonymous.close();}
+  for(const path of ['/api/v1/no-such-handler','/assets/missing.js','/private-files/test']){
+   const missing=await cold.request.get(base+path,{headers:{Accept:'text/html'}});
+   assert.equal(missing.status(),404,path);
+   assert.doesNotMatch(missing.headers()['content-type'],/text\/html/,path);
+  }
   const site=measured.getByRole('region',{name:'Site readiness',exact:true});
   await site.getByRole('button',{name:/Test roof.*Confirm roof access/}).click();
   const target=site.getByRole('button',{name:'Open task · Confirm roof access'});

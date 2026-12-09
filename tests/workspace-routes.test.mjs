@@ -1,0 +1,25 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {projectPath, projectSections, safeReturnPath, workspacePaths} from '../apps/web/src/workspace-routes.ts';
+import {projectGroups} from '../apps/web/src/project-workspace-model.ts';
+
+const project='f74fecef-7476-41d3-8346-b51451c83441';
+const task='0e087221-3df0-4171-91f2-cf1b98f26daa';
+
+test('every current project section has a unique bookmark and survives login',()=>{
+ const names=projectGroups.flatMap(group=>group.sections);
+ assert.deepEqual(Object.keys(projectSections).sort(),names.sort());
+ const paths=names.map(name=>projectPath(project,name));
+ assert.equal(paths.length,new Set(paths).size);
+ for(const path of [...paths,...Object.values(workspacePaths)])assert.equal(safeReturnPath(path),path);
+ assert.equal(safeReturnPath('/projects/'+project),projectPath(project));
+ assert.equal(safeReturnPath(projectPath(project,'Workflow',task)),projectPath(project,'Workflow',task));
+});
+
+test('login restoration accepts only recognized internal destinations',()=>{
+ for(const path of ['https://example.test/projects','//example.test','/api/v1/projects','/login','/#invite=secret',
+  '/projects/invalid','/projects/'+project+'/unknown','/projects/'+project+'/overview?task=invalid',
+  '/projects/'+project+'/overview?token=secret',null])assert.equal(safeReturnPath(path),null);
+ assert.throws(()=>projectPath('invalid'));
+ assert.throws(()=>projectPath(project,'constructor'));
+});

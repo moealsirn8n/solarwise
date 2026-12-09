@@ -37,7 +37,7 @@ try{
   const webUrl=process.env.APP_ORIGIN;
   const webPort=new URL(webUrl).port;
   let occupied=false;try{await fetch(webUrl,{signal:AbortSignal.timeout(1000)});occupied=true;}catch{}if(occupied)throw Error('Stop the existing web server before browser verification.');
-  const web=spawn(process.execPath,[resolve('node_modules/vite/bin/vite.js'),'preview','--host','127.0.0.1','--port',webPort,'--strictPort'],{cwd:'apps/web',stdio:'inherit'});
+  const web=spawn(process.execPath,[resolve('apps/api/dist/main.js')],{stdio:'inherit',env:{...process.env,PORT:webPort,SERVE_WEB:'true',PRIVATE_FILE_ROOT:testFiles}});
   try{let ready=false;for(let i=0;i<30;i++){if(web.exitCode!==null||web.signalCode!==null)throw Error('Web preview exited');try{if((await fetch(webUrl,{signal:AbortSignal.timeout(1000)})).ok){ready=true;break;}}catch{}await new Promise(r=>setTimeout(r,1000));}if(!ready)throw Error('Web preview not ready');run(['run','test:browser:live']);}finally{if(web.exitCode===null&&web.signalCode===null){web.kill();await once(web,'exit');}}
   const controls=spawnSync(process.execPath,['tests/designer-controls.browser.mjs'],{stdio:'inherit'});if(controls.error)throw controls.error;if(controls.status!==0)throw Error('Designer controls browser regression failed');
  }
