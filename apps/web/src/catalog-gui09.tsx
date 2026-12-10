@@ -1,5 +1,5 @@
 import {Link,useLocation} from 'react-router-dom';
-import {equipmentPath} from './workspace-routes';
+import {attachmentPath,equipmentPath} from './workspace-routes';
 import React,{useEffect,useState} from 'react';
 import {equipmentFamilyKey,matchingEquipment,groupEquipment} from './equipment-management';
 import './catalog-gui09.css';
@@ -33,5 +33,5 @@ export function CatalogDatasheets({api,id}:{api:API,id:string}){
  const base='/workspace-files/equipment/'+id;
  useEffect(()=>{if(!opened)return;let active=true;setLoading(true);setError('');setFiles([]);setSelected('');api(base).then(r=>{if(active)setFiles(r.data.filter((f:R)=>f.kind==='DATASHEET'&&f.contentType==='application/pdf'));}).catch(e=>{if(active)setError(String(e.message??e));}).finally(()=>{if(active)setLoading(false);});return()=>{active=false;};},[api,base,opened]);
  const file=files.find(f=>f.id===selected);const url=file?'/api/v1'+base+'/'+encodeURIComponent(file.id):'';
- return <details className="panel eq09" onToggle={e=>setOpened(e.currentTarget.open)}><summary>Preview revision datasheets</summary>{loading&&<p role="status">Loading datasheets...</p>}{error&&<p className="error" role="alert">{error}</p>}{opened&&!loading&&!error&&!files.length&&<p>No PDF datasheets attached to this revision.</p>}{!!files.length&&<label>Choose PDF<select value={selected} onChange={e=>setSelected(e.target.value)}><option value="">Select datasheet</option>{files.map(f=><option key={f.id} value={f.id}>{f.originalName}</option>)}</select></label>}{opened&&file&&<><p><a href={url} target="_blank" rel="noreferrer">Open PDF in new tab</a> · If the embedded viewer is unavailable, use this link.</p><iframe className="eq09-pdf" title={'Datasheet '+file.originalName} src={url}/></>}</details>;
+ return <details className="panel eq09" onToggle={e=>setOpened(e.currentTarget.open)}><summary>Preview revision datasheets</summary>{loading&&<p role="status">Loading datasheets...</p>}{error&&<p className="error" role="alert">{error}</p>}{opened&&!loading&&!error&&!files.length&&<p>No PDF datasheets attached to this revision.</p>}{!!files.length&&<label>Choose PDF<select value={selected} onChange={e=>setSelected(e.target.value)}><option value="">Select datasheet</option>{files.map(f=><option key={f.id} value={f.id}>{f.originalName}</option>)}</select></label>}{opened&&file&&<><p><Link to={attachmentPath('equipment',id,file.id)}>Open attachment</Link> · <a href={url} target="_blank" rel="noreferrer">Open PDF in new tab</a> · If the embedded viewer is unavailable, use this link.</p><iframe className="eq09-pdf" title={'Datasheet '+file.originalName} src={url}/></>}</details>;
 }

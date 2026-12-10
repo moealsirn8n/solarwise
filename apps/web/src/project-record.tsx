@@ -1,6 +1,6 @@
 import React,{useEffect,useState} from 'react';
 import {Link} from 'react-router-dom';
-import {libraryFilePath,projectPath,projectResources,resourcePath} from './workspace-routes';
+import {attachmentPath,libraryFilePath,projectPath,projectResources,resourcePath} from './workspace-routes';
 
 type Task={title:string;description?:string;status:string;priority:string;dueDate?:string;stageTitle?:string;siteName?:string;assigneeName?:string;archivedAt?:string};
 type Photo={description?:string;category:string;siteName?:string;capturedAt?:string;createdAt:string;fileId:string};
@@ -35,10 +35,10 @@ export default function ProjectRecord({api,projectId,kind,id,canReadFile}:Props)
    {detail.kind==='documents'?<>
     <p>{readable(detail.document.document.category)}</p><p>{detail.document.document.description}</p>
     <h3>Document versions</h3>
-    {detail.document.versions.map(v=><article key={v.id}><strong>Version {v.versionNo}</strong> · {readable(v.status)} · {v.createdAt.slice(0,10)}<p>{canReadFile?<a href={libraryFilePath(projectId,v.fileId)} target="_blank" rel="noreferrer">{v.originalName}</a>:v.originalName}</p></article>)}
+    {detail.document.versions.map(v=><article key={v.id}><strong>Version {v.versionNo}</strong> · {readable(v.status)} · {v.createdAt.slice(0,10)}<p>{canReadFile?<a href={libraryFilePath(projectId,v.fileId)} target="_blank" rel="noreferrer">{v.originalName}</a>:v.originalName} {canReadFile&&<Link to={attachmentPath('project',projectId,v.fileId)}>Open attachment</Link>}</p></article>)}
    </>:detail.kind==='photos'?<>
     <p>{readable(detail.photo.category)} · {detail.photo.siteName||'No site recorded'} · {(detail.photo.capturedAt||detail.photo.createdAt).slice(0,10)}</p>
-    {canReadFile&&<a href={libraryFilePath(projectId,detail.photo.fileId)} target="_blank" rel="noreferrer"><img style={{display:'block',maxWidth:'100%',maxHeight:'60vh'}} src={libraryFilePath(projectId,detail.photo.fileId)} alt={title}/>Open original</a>}
+    {canReadFile&&<a href={libraryFilePath(projectId,detail.photo.fileId)} target="_blank" rel="noreferrer"><img style={{display:'block',maxWidth:'100%',maxHeight:'60vh'}} src={libraryFilePath(projectId,detail.photo.fileId)} alt={title}/>Open original</a>} {canReadFile&&<Link to={attachmentPath('project',projectId,detail.photo.fileId)}>Open attachment</Link>}
    </>:<>
     <p>{detail.task.description}</p>
     <dl><dt>Status</dt><dd>{readable(detail.task.status)}{detail.task.archivedAt?' (archived)':''}</dd>

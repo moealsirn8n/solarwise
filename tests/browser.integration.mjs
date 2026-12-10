@@ -6,6 +6,7 @@ import dotenv from 'dotenv';
 import {chromium} from 'playwright';
 import {assertDisposable} from '../scripts/test-environment.mjs';
 import {checkElectricalBookmarks} from './electrical-bookmarks.browser.mjs';
+import {checkAttachmentBookmarks} from './attachment-bookmarks.browser.mjs';
 import {checkEquipmentBookmark} from './equipment-bookmark.browser.mjs';
 import {checkFieldBookmarks} from './field-bookmarks.browser.mjs';
 import {checkDrawingBookmarks} from './drawing-bookmarks.browser.mjs';
@@ -149,7 +150,9 @@ try{
   const equipmentBookmark=await checkEquipmentBookmark(cold,base,csrf);
   step='Electrical configuration bookmarks';
   const mpptBookmark=await checkElectricalBookmarks(cold,base,href.slice(0,-'/overview'.length),secondId,csrf);
-  for(const path of [documentBookmark,diagramBookmark,observationBookmark,equipmentBookmark,mpptBookmark]){
+  step='Attachment bookmarks';
+  const attachmentBookmark=await checkAttachmentBookmarks(cold,base,href.slice(0,-'/overview'.length),secondId,documentBookmark,equipmentBookmark,csrf);
+  for(const path of [documentBookmark,diagramBookmark,observationBookmark,equipmentBookmark,mpptBookmark,attachmentBookmark]){
    const anonymous=await browser.newContext();
    try{
     const bookmark=await anonymous.newPage();
@@ -161,6 +164,7 @@ try{
     await bookmark.getByLabel('Password',{exact:true}).fill('Sw!123');
     await bookmark.getByRole('button',{name:'Sign in',exact:true}).click();
     if(path===documentBookmark)await bookmark.getByRole('heading',{name:'Roof drawing',exact:true}).waitFor();
+    else if(path===attachmentBookmark)await bookmark.getByRole('heading',{name:'Datasheet.pdf',exact:true}).waitFor();
     else if(path===mpptBookmark)await bookmark.getByRole('heading',{name:'East inverter · MPPT 1',exact:true}).waitFor();
     else if(path===equipmentBookmark)await bookmark.getByRole('heading',{name:'Bookmark PV620 · Revision 1',exact:true}).waitFor();
     else if(path===observationBookmark)await bookmark.getByText('in progress',{exact:true}).waitFor();

@@ -14,6 +14,12 @@ export const projectSections:Record<string,string>={
 };
 
 export const validId=(value:string)=>/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
+const attachmentSections={activity:'activities',equipment:'equipment',project:'projects'} as const;
+export type AttachmentOwner=keyof typeof attachmentSections;
+export function attachmentPath(type:AttachmentOwner,ownerId:string,id:string){
+ if(!validId(ownerId)||!validId(id))throw Error('Invalid attachment destination');
+ return '/'+attachmentSections[type]+'/'+ownerId+'/attachments/'+id;
+}
 export function equipmentPath(id:string){
  if(!validId(id))throw Error('Invalid catalog item');
  return '/equipment/'+id;
@@ -85,6 +91,8 @@ export function parseElectricalPath(path:string){
 export function safeReturnPath(value:unknown):string|null{
  if(typeof value!=='string')return null;
  if(Object.values(workspacePaths).includes(value))return value;
+ const attachment=/^\/(activities|equipment|projects)\/([^/]+)\/attachments\/([^/?#]+)\/?$/.exec(value);
+ if(attachment&&validId(attachment[2])&&validId(attachment[3]))return value.replace(/\/$/,'');
  const electrical=parseElectricalPath(value);
  if(electrical)return electricalPath(electrical.project,electrical.revision,electrical.target);
  const equipment=/^\/equipment\/([^/?#]+)\/?$/.exec(value);

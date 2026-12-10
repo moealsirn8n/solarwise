@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {electricalPath, parseElectricalPath, equipmentPath, drawingPath, projectPath, projectSections, projectResources, resourcePath, safeReturnPath, workspacePaths} from '../apps/web/src/workspace-routes.ts';
+import {attachmentPath, electricalPath, parseElectricalPath, equipmentPath, drawingPath, projectPath, projectSections, projectResources, resourcePath, safeReturnPath, workspacePaths} from '../apps/web/src/workspace-routes.ts';
 import {projectGroups} from '../apps/web/src/project-workspace-model.ts';
 
 const project='f74fecef-7476-41d3-8346-b51451c83441';
@@ -62,4 +62,12 @@ test('electrical bookmarks retain the revision, inverter and slot across sign-in
  const prefix='/projects/'+project+'/designs/'+task+'/mppts/';
  for(const suffix of ['0?inverter=A','2','1?inverter=A&inverter=B','01?inverter=A'])
   assert.equal(safeReturnPath(prefix+suffix),null);
+});
+
+test('attachment bookmarks restore only recognized owners and file IDs',()=>{
+ for(const kind of ['activity','equipment','project']){
+  const path=attachmentPath(kind,project,task);
+  assert.equal(safeReturnPath(path),path);
+  for(const bad of [path.replace(project,'invalid'),path.replace(task,'no-file'),path+'?owner=other'])assert.equal(safeReturnPath(bad),null);
+ }
 });
