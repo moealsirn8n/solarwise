@@ -25,6 +25,12 @@ export function resourcePath(project:string,kind:ProjectResource,id:string){
  if(!validId(project)||!validId(id))throw Error('Invalid project record');
  return '/projects/'+project+'/'+kind+'/'+id;
 }
+export type DrawingKind='designs'|'sld';
+export type DrawingTarget={kind:DrawingKind;id:string};
+export function drawingPath(project:string,target:DrawingTarget){
+ if(!validId(project)||!validId(target.id))throw Error('Invalid drawing destination');
+ return '/projects/'+project+'/'+target.kind+'/'+target.id;
+}
 export const libraryFilePath=(project:string,file:string)=>'/api/v1/projects/'+project+'/library/files/'+file;
 export function projectPath(id:string,section='Overview',taskId?:string){
  const segment=projectSections[section];
@@ -38,6 +44,8 @@ export function safeReturnPath(value:unknown):string|null{
  if(typeof value!=='string')return null;
  if(Object.values(workspacePaths).includes(value))return value;
  const record=/^\/projects\/([^/]+)\/([a-z-]+)\/([^/?#]+)\/?$/.exec(value);
+ if(record&&(record[2]==='designs'||record[2]==='sld')&&validId(record[1])&&validId(record[3]))
+  return drawingPath(record[1],{kind:record[2],id:record[3]});
  if(record&&validId(record[1])&&Object.hasOwn(projectResources,record[2])&&validId(record[3]))
   return resourcePath(record[1],record[2] as ProjectResource,record[3]);
  const photos=/^\/projects\/([^/]+)\/documents\?view=photos$/.exec(value);

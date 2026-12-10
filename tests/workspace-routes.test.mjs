@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {projectPath, projectSections, projectResources, resourcePath, safeReturnPath, workspacePaths} from '../apps/web/src/workspace-routes.ts';
+import {drawingPath, projectPath, projectSections, projectResources, resourcePath, safeReturnPath, workspacePaths} from '../apps/web/src/workspace-routes.ts';
 import {projectGroups} from '../apps/web/src/project-workspace-model.ts';
 
 const project='f74fecef-7476-41d3-8346-b51451c83441';
@@ -32,4 +32,12 @@ test('login restoration accepts only recognized internal destinations',()=>{
   '/projects/'+project+'/overview?token=secret',null])assert.equal(safeReturnPath(path),null);
  assert.throws(()=>projectPath('invalid'));
  assert.throws(()=>projectPath(project,'constructor'));
+});
+
+test('only valid project and drawing IDs survive sign-in restoration',()=>{
+ for(const kind of ['designs','sld']){
+  const url=drawingPath(project,{kind,id:task});
+  assert.equal(safeReturnPath(url),url);
+  for(const invalid of [url.replace(project,'bad'),url.replace(task,'missing'),url+'?extra=1'])assert.equal(safeReturnPath(invalid),null);
+ }
 });

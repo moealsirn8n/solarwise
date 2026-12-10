@@ -5,6 +5,7 @@ import {mkdir,writeFile} from 'node:fs/promises';
 import dotenv from 'dotenv';
 import {chromium} from 'playwright';
 import {assertDisposable} from '../scripts/test-environment.mjs';
+import {checkDrawingBookmarks} from './drawing-bookmarks.browser.mjs';
 import {checkProjectRecords} from './project-records.browser.mjs';
 import {measureScreen} from './routing-measurements.mjs';
 dotenv.config();assertDisposable(process.env);
@@ -137,19 +138,24 @@ try{
   await other.close();
   step='Individual project record bookmarks';
   const documentBookmark=await checkProjectRecords(cold,base,href.slice(0,-'/overview'.length),secondId,csrf,requirement);
-  const anonymous=await browser.newContext();
-  try{
-   const bookmark=await anonymous.newPage();
-   await bookmark.goto(base+documentBookmark);
-   await bookmark.getByRole('heading',{name:'Sign in',exact:true}).waitFor();
-   await bookmark.waitForURL(base+'/login');
-   await bookmark.reload();
-   await bookmark.getByLabel('Email',{exact:true}).fill(`browser-${suffix}@example.test`);
-   await bookmark.getByLabel('Password',{exact:true}).fill('Sw!123');
-   await bookmark.getByRole('button',{name:'Sign in',exact:true}).click();
-   await bookmark.getByRole('heading',{name:'Roof drawing',exact:true}).waitFor();
-   assert.equal(new URL(bookmark.url()).pathname,documentBookmark);
-  }finally{await anonymous.close();}
+  step='Saved drawing bookmarks';
+  const diagramBookmark=await checkDrawingBookmarks(cold,base,href.slice(0,-'/overview'.length),secondId,csrf);
+  for(const path of [documentBookmark,diagramBookmark]){
+   const anonymous=await browser.newContext();
+   try{
+    const bookmark=await anonymous.newPage();
+    await bookmark.goto(base+path);
+    await bookmark.getByRole('heading',{name:'Sign in',exact:true}).waitFor();
+    await bookmark.waitForURL(base+'/login');
+    await bookmark.reload();
+    await bookmark.getByLabel('Email',{exact:true}).fill(`browser-${suffix}@example.test`);
+    await bookmark.getByLabel('Password',{exact:true}).fill('Sw!123');
+    await bookmark.getByRole('button',{name:'Sign in',exact:true}).click();
+    if(path===documentBookmark)await bookmark.getByRole('heading',{name:'Roof drawing',exact:true}).waitFor();
+    else await bookmark.getByText(/This SLD is retained for history/).waitFor();
+    assert.equal(new URL(bookmark.url()).pathname,path);
+   }finally{await anonymous.close();}
+  }
   for(const path of ['/api/v1/no-such-handler','/assets/missing.js','/private-files/test']){
    const missing=await cold.request.get(base+path,{headers:{Accept:'text/html'}});
    assert.equal(missing.status(),404,path);
