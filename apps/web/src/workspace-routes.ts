@@ -14,6 +14,10 @@ export const projectSections:Record<string,string>={
 };
 
 export const validId=(value:string)=>/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
+export function equipmentPath(id:string){
+ if(!validId(id))throw Error('Invalid catalog item');
+ return '/equipment/'+id;
+}
 export const projectResources={
  activities:{label:'Daily activity',section:'Daily Activities',permission:'report.read',api:'activities'},
  observations:{label:'Installation observation',section:'Visual Designer',permission:'engineering.read',api:'observations'},
@@ -49,6 +53,8 @@ export function projectPath(id:string,section='Overview',taskId?:string){
 export function safeReturnPath(value:unknown):string|null{
  if(typeof value!=='string')return null;
  if(Object.values(workspacePaths).includes(value))return value;
+ const equipment=/^\/equipment\/([^/?#]+)\/?$/.exec(value);
+ if(equipment&&validId(equipment[1]))return equipmentPath(equipment[1]);
  const general=/^\/activities\/([^/?#]+)\/?$/.exec(value);
  if(general&&validId(general[1]))return activityPath(null,general[1]);
  const record=/^\/projects\/([^/]+)\/([a-z-]+)\/([^/?#]+)\/?$/.exec(value);

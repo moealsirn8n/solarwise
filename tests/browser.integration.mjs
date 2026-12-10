@@ -5,6 +5,7 @@ import {mkdir,writeFile} from 'node:fs/promises';
 import dotenv from 'dotenv';
 import {chromium} from 'playwright';
 import {assertDisposable} from '../scripts/test-environment.mjs';
+import {checkEquipmentBookmark} from './equipment-bookmark.browser.mjs';
 import {checkFieldBookmarks} from './field-bookmarks.browser.mjs';
 import {checkDrawingBookmarks} from './drawing-bookmarks.browser.mjs';
 import {checkProjectRecords} from './project-records.browser.mjs';
@@ -143,7 +144,9 @@ try{
   const diagramBookmark=await checkDrawingBookmarks(cold,base,href.slice(0,-'/overview'.length),secondId,csrf);
   step='Activity and historical observation bookmarks';
   const observationBookmark=await checkFieldBookmarks(cold,base,href.slice(0,-'/overview'.length),secondId,csrf);
-  for(const path of [documentBookmark,diagramBookmark,observationBookmark]){
+  step='Equipment catalog bookmarks';
+  const equipmentBookmark=await checkEquipmentBookmark(cold,base,csrf);
+  for(const path of [documentBookmark,diagramBookmark,observationBookmark,equipmentBookmark]){
    const anonymous=await browser.newContext();
    try{
     const bookmark=await anonymous.newPage();
@@ -155,6 +158,7 @@ try{
     await bookmark.getByLabel('Password',{exact:true}).fill('Sw!123');
     await bookmark.getByRole('button',{name:'Sign in',exact:true}).click();
     if(path===documentBookmark)await bookmark.getByRole('heading',{name:'Roof drawing',exact:true}).waitFor();
+    else if(path===equipmentBookmark)await bookmark.getByRole('heading',{name:'Bookmark PV620 · Revision 1',exact:true}).waitFor();
     else if(path===observationBookmark)await bookmark.getByText('in progress',{exact:true}).waitFor();
     else await bookmark.getByText(/This SLD is retained for history/).waitFor();
     assert.equal(new URL(bookmark.url()).pathname,path);

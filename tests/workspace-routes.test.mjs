@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {drawingPath, projectPath, projectSections, projectResources, resourcePath, safeReturnPath, workspacePaths} from '../apps/web/src/workspace-routes.ts';
+import {equipmentPath, drawingPath, projectPath, projectSections, projectResources, resourcePath, safeReturnPath, workspacePaths} from '../apps/web/src/workspace-routes.ts';
 import {projectGroups} from '../apps/web/src/project-workspace-model.ts';
 
 const project='f74fecef-7476-41d3-8346-b51451c83441';
@@ -41,4 +41,11 @@ test('only valid project and drawing IDs survive sign-in restoration',()=>{
   assert.equal(safeReturnPath(url),url);
   for(const invalid of [url.replace(project,'bad'),url.replace(task,'missing'),url+'?extra=1'])assert.equal(safeReturnPath(invalid),null);
  }
+});
+
+test('catalog bookmarks retain the exact equipment ID across login',()=>{
+ const path=equipmentPath(task);
+ assert.equal(path,'/equipment/'+task);
+ assert.equal(safeReturnPath(path),path);
+ for(const bad of ['/equipment/bad',path+'/files',path+'?company=other'])assert.equal(safeReturnPath(bad),null);
 });
