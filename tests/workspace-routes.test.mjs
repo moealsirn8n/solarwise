@@ -8,9 +8,10 @@ const task='0e087221-3df0-4171-91f2-cf1b98f26daa';
 
 test('record bookmarks restore the two owner IDs and record type',()=>{
  for(const kind of Object.keys(projectResources)){
-  const url=resourcePath(project,kind,task);
+  const record=kind==='observations'?'9223372036854775807':task;
+  const url=resourcePath(project,kind,record);
   assert.equal(safeReturnPath(url),url);
-  assert.equal(safeReturnPath(url.replace(task,'missing')),null);
+  assert.equal(safeReturnPath(url.replace(record,'missing')),null);
   assert.equal(safeReturnPath(url+'?token=secret'),null);
  }
  assert.equal(safeReturnPath('/projects/'+project+'/documents?view=photos'),'/projects/'+project+'/documents?view=photos');

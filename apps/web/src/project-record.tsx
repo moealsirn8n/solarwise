@@ -1,12 +1,12 @@
 import React,{useEffect,useState} from 'react';
 import {Link} from 'react-router-dom';
-import {libraryFilePath,projectPath,projectResources,resourcePath,type ProjectResource} from './workspace-routes';
+import {libraryFilePath,projectPath,projectResources,resourcePath} from './workspace-routes';
 
 type Task={title:string;description?:string;status:string;priority:string;dueDate?:string;stageTitle?:string;siteName?:string;assigneeName?:string;archivedAt?:string};
 type Photo={description?:string;category:string;siteName?:string;capturedAt?:string;createdAt:string;fileId:string};
 type DocumentDetail={document:{title:string;description?:string;category:string};versions:{id:string;versionNo:number;status:string;originalName:string;fileId:string;createdAt:string}[]};
 type Detail={kind:'tasks'|'site-tasks';task:Task}|{kind:'documents';document:DocumentDetail}|{kind:'photos';photo:Photo};
-type Props={api:(path:string)=>Promise<{data:any}>;projectId:string;kind:ProjectResource;id:string;canReadFile:boolean};
+type Props={api:(path:string)=>Promise<{data:any}>;projectId:string;kind:Detail['kind'];id:string;canReadFile:boolean};
 const readable=(s:string)=>s.replaceAll('_',' ').toLowerCase();
 
 export default function ProjectRecord({api,projectId,kind,id,canReadFile}:Props){
