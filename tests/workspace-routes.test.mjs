@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {equipmentPath, drawingPath, projectPath, projectSections, projectResources, resourcePath, safeReturnPath, workspacePaths} from '../apps/web/src/workspace-routes.ts';
+import {electricalPath, parseElectricalPath, equipmentPath, drawingPath, projectPath, projectSections, projectResources, resourcePath, safeReturnPath, workspacePaths} from '../apps/web/src/workspace-routes.ts';
 import {projectGroups} from '../apps/web/src/project-workspace-model.ts';
 
 const project='f74fecef-7476-41d3-8346-b51451c83441';
@@ -48,4 +48,18 @@ test('catalog bookmarks retain the exact equipment ID across login',()=>{
  assert.equal(path,'/equipment/'+task);
  assert.equal(safeReturnPath(path),path);
  for(const bad of ['/equipment/bad',path+'/files',path+'?company=other'])assert.equal(safeReturnPath(bad),null);
+});
+
+test('electrical bookmarks retain the revision, inverter and slot across sign-in',()=>{
+ for(const target of [{kind:'string',id:task},{kind:'mppt',inverter:'Roof / A #1',mppt:2},
+  {kind:'table-string',inverter:'PV & شرق',mppt:2,stringNo:1}]){
+  const url=electricalPath(project,task,target);
+  assert.deepEqual(parseElectricalPath(url),{project,revision:task,target});
+  assert.equal(safeReturnPath(url),url);
+  for(const invalid of [url.replace(project,'wrong'),url+'#extra',url+(url.includes('?')?'&':'?')+'token=other'])
+   assert.equal(safeReturnPath(invalid),null);
+ }
+ const prefix='/projects/'+project+'/designs/'+task+'/mppts/';
+ for(const suffix of ['0?inverter=A','2','1?inverter=A&inverter=B','01?inverter=A'])
+  assert.equal(safeReturnPath(prefix+suffix),null);
 });

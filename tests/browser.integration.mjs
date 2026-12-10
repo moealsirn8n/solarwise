@@ -5,6 +5,7 @@ import {mkdir,writeFile} from 'node:fs/promises';
 import dotenv from 'dotenv';
 import {chromium} from 'playwright';
 import {assertDisposable} from '../scripts/test-environment.mjs';
+import {checkElectricalBookmarks} from './electrical-bookmarks.browser.mjs';
 import {checkEquipmentBookmark} from './equipment-bookmark.browser.mjs';
 import {checkFieldBookmarks} from './field-bookmarks.browser.mjs';
 import {checkDrawingBookmarks} from './drawing-bookmarks.browser.mjs';
@@ -146,7 +147,9 @@ try{
   const observationBookmark=await checkFieldBookmarks(cold,base,href.slice(0,-'/overview'.length),secondId,csrf);
   step='Equipment catalog bookmarks';
   const equipmentBookmark=await checkEquipmentBookmark(cold,base,csrf);
-  for(const path of [documentBookmark,diagramBookmark,observationBookmark,equipmentBookmark]){
+  step='Electrical configuration bookmarks';
+  const mpptBookmark=await checkElectricalBookmarks(cold,base,href.slice(0,-'/overview'.length),secondId,csrf);
+  for(const path of [documentBookmark,diagramBookmark,observationBookmark,equipmentBookmark,mpptBookmark]){
    const anonymous=await browser.newContext();
    try{
     const bookmark=await anonymous.newPage();
@@ -158,10 +161,11 @@ try{
     await bookmark.getByLabel('Password',{exact:true}).fill('Sw!123');
     await bookmark.getByRole('button',{name:'Sign in',exact:true}).click();
     if(path===documentBookmark)await bookmark.getByRole('heading',{name:'Roof drawing',exact:true}).waitFor();
+    else if(path===mpptBookmark)await bookmark.getByRole('heading',{name:'East inverter · MPPT 1',exact:true}).waitFor();
     else if(path===equipmentBookmark)await bookmark.getByRole('heading',{name:'Bookmark PV620 · Revision 1',exact:true}).waitFor();
     else if(path===observationBookmark)await bookmark.getByText('in progress',{exact:true}).waitFor();
     else await bookmark.getByText(/This SLD is retained for history/).waitFor();
-    assert.equal(new URL(bookmark.url()).pathname,path);
+    assert.equal(bookmark.url(),base+path);
    }finally{await anonymous.close();}
   }
   for(const path of ['/api/v1/no-such-handler','/assets/missing.js','/private-files/test']){

@@ -49,10 +49,44 @@ export function projectPath(id:string,section='Overview',taskId?:string){
  return '/projects/'+id+'/'+segment+query;
 }
 
+export type ElectricalTarget=
+ | {kind:'string';id:string}
+ | {kind:'table-string';inverter:string;mppt:number;stringNo:number}
+ | {kind:'mppt';inverter:string;mppt:number};
+
+export function electricalPath(project:string,revision:string,target:ElectricalTarget){
+ const base=drawingPath(project,{kind:'designs',id:revision});
+ if(target.kind==='string')return base+'/strings/'+target.id;
+ const query=new URLSearchParams({inverter:target.inverter});
+ if(target.kind==='mppt')return base+'/mppts/'+target.mppt+'?'+query;
+ query.set('mppt',String(target.mppt));
+ return base+'/strings/'+target.stringNo+'?'+query;
+}
+
+export function parseElectricalPath(path:string){
+ const match=/^\/projects\/([^/]+)\/designs\/([^/]+)\/(strings|mppts)\/([^/?#]+)\/?(?:\?([^#]+))?$/.exec(path);
+ if(!match||!validId(match[1])||!validId(match[2]))return null;
+ const [,project,revision,kind,key,search]=match;
+ const number=(s:string|null)=>s&&/^[1-9]\d{0,6}$/.test(s)&&Number(s)<=1000000?Number(s):0;
+ let target:ElectricalTarget;
+ if(kind==='strings'&&validId(key)&&!search)target={kind:'string',id:key};
+ else{
+  const query=new URLSearchParams(search),inverter=query.get('inverter'),n=number(key);
+  if(!inverter||inverter.trim()!==inverter||inverter.length>200||!n)return null;
+  if(kind==='mppts'&&query.size===1)target={kind:'mppt',inverter,mppt:n};
+  else if(kind==='strings'&&query.size===2&&number(query.get('mppt')))
+   target={kind:'table-string',inverter,mppt:number(query.get('mppt')),stringNo:n};
+  else return null;
+ }
+ return {project,revision,target};
+}
+
 // Reconstruct only recognized application addresses when restoring a login.
 export function safeReturnPath(value:unknown):string|null{
  if(typeof value!=='string')return null;
  if(Object.values(workspacePaths).includes(value))return value;
+ const electrical=parseElectricalPath(value);
+ if(electrical)return electricalPath(electrical.project,electrical.revision,electrical.target);
  const equipment=/^\/equipment\/([^/?#]+)\/?$/.exec(value);
  if(equipment&&validId(equipment[1]))return equipmentPath(equipment[1]);
  const general=/^\/activities\/([^/?#]+)\/?$/.exec(value);
