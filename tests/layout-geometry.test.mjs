@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
-import {arrange,center,corners,expandedIds,fitStructure,geometryError,panelClearance,rotateSelection} from '../apps/api/src/layout-geometry.ts';
+import {arrange,center,corners,expandedIds,fitStructure,geometryError,panelClearance,turnPanelOrientation,rotateSelection} from '../apps/api/src/layout-geometry.ts';
 const fixture=()=>({structures:[{id:'s',x:0,y:0,w:300,h:400,rotation:0,name:'Structure A',siteId:'site',kind:'rail',panelGap:10,panelsLocked:true}],panels:Array.from({length:24},(_,i)=>({id:'p'+i,x:0,y:0,w:42,h:65,rotation:0,structureId:'s',equipmentId:'model'})),inverters:[],strings:[]});
 const grid=()=>{const l=fixture();return arrange(l,'s',l.panels.map(p=>p.id),4);};
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,`${a} != ${b}`);
@@ -18,3 +18,26 @@ test('row and column select in structure axes, including rotated and locked stru
 test('half-turn selected row in place keeps exact geometry, string order and locked structure',()=>{const l=grid();l.strings=[{id:'str',panelIds:['p4','p5','p6','p7'],positivePath:[{x:5,y:8}],negativePath:[]}];const ids=panelAxisSelection(l,'p5','row');const next=flipPanelTerminals(l,ids);assert.equal(geometryError(next,l),null);assert.deepEqual(next.structures,l.structures);assert.deepEqual(next.strings,l.strings);for(let i=0;i<24;i++){const p=l.panels[i];assert.deepEqual(next.panels[i],ids.includes(p.id)?{...p,rotation:180}:p);}near(panelClearance(next.panels[4],next.panels[5]),10);near(panelClearance(next.panels[4],next.panels[0]),10);assert.deepEqual(flipPanelTerminals(next,ids),l);});
 test('half-turn swaps terminal locations and preserves arbitrary rotated rectangular footprint',()=>{const l=rotateSelection(grid(),['s'],37);const p=l.panels[0];const next=flipPanelTerminals(l,['p0']);const q=next.panels[0];assert.equal(geometryError(next,l),null);const t=(p,pol)=>{const c=center(p),a=p.rotation*Math.PI/180;return {x:c.x+pol*p.w/2*Math.cos(a),y:c.y+pol*p.w/2*Math.sin(a)};};near(t(p,1).x,t(q,-1).x);near(t(p,1).y,t(q,-1).y);near(t(p,-1).x,t(q,1).x);near(t(p,-1).y,t(q,1).y);assert.deepEqual(next.panels.slice(1),l.panels.slice(1));});
 test('select whole structure for terminal flip without rotating parent; rectangle selection uses panel centers',()=>{const l=grid();const n=flipPanelTerminals(l,['s']);assert.deepEqual(n.structures,l.structures);assert.ok(n.panels.every(p=>p.rotation===180));assert.equal(geometryError(n,l),null);const a=center(l.panels[0]),b=center(l.panels[7]);assert.deepEqual(panelsInBox(l,b,a),l.panels.slice(0,8).map(p=>p.id));});
+
+test('turn panels on a locked rotated structure while preserving its axes, grid and wiring',()=>{
+ const l=rotateSelection(grid(),['s'],180);
+ l.strings=[{id:'wired',panelIds:['p0','p1'],positivePath:[{x:8,y:9}],negativePath:[]}];
+ const next=turnPanelOrientation(l,['s']);
+ assert.equal(geometryError(next,l),null);
+ near(next.structures[0].rotation,180);
+ assert.ok(next.panels.every(p=>p.rotation===270));
+ assert.deepEqual(next.strings,l.strings);
+ assert.deepEqual(next.panels.map(p=>p.id),l.panels.map(p=>p.id));
+ assert.deepEqual(panelAxisSelection(next,'p5','row'),['p4','p5','p6','p7']);
+ assert.deepEqual(panelAxisSelection(next,'p5','column'),['p1','p5','p9','p13','p17','p21']);
+ const one=turnPanelOrientation(l,['p5']);
+ assert.equal(geometryError(one,l),null);
+ assert.deepEqual(one.panels.filter(p=>p.rotation===270).map(p=>p.id),['p5']);
+});
+test('a single panel with clearance turns around its own center',()=>{
+ const l=grid();l.panels=[l.panels[5]];
+ const next=turnPanelOrientation(l,['p5']);
+ assert.deepEqual(center(next.panels[0]),center(l.panels[0]));
+ assert.deepEqual(next.structures,l.structures);
+ assert.equal(next.panels[0].rotation,90);
+});

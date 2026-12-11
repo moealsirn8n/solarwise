@@ -20,6 +20,10 @@ export function attachmentPath(type:AttachmentOwner,ownerId:string,id:string){
  if(!validId(ownerId)||!validId(id))throw Error('Invalid attachment destination');
  return '/'+attachmentSections[type]+'/'+ownerId+'/attachments/'+id;
 }
+export function inventoryPath(kind:'materials'|'material-requests',id:string,project?:string){
+ if(!validId(id)||(project&&(!validId(project)||kind!=='material-requests')))throw Error('Invalid inventory destination');
+ return (project?'/projects/'+project:'')+'/'+kind+'/'+id;
+}
 export function equipmentPath(id:string){
  if(!validId(id))throw Error('Invalid catalog item');
  return '/equipment/'+id;
@@ -91,6 +95,9 @@ export function parseElectricalPath(path:string){
 export function safeReturnPath(value:unknown):string|null{
  if(typeof value!=='string')return null;
  if(Object.values(workspacePaths).includes(value))return value;
+ const inventory=/^(?:\/projects\/([^/]+))?\/(materials|material-requests)\/([^/?#]+)\/?$/.exec(value);
+ if(inventory&&validId(inventory[3])&&(!inventory[1]||(inventory[2]==='material-requests'&&validId(inventory[1]))))
+  return inventoryPath(inventory[2] as 'materials'|'material-requests',inventory[3],inventory[1]);
  const attachment=/^\/(activities|equipment|projects)\/([^/]+)\/attachments\/([^/?#]+)\/?$/.exec(value);
  if(attachment&&validId(attachment[2])&&validId(attachment[3]))return value.replace(/\/$/,'');
  const electrical=parseElectricalPath(value);

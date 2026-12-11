@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {attachmentPath, electricalPath, parseElectricalPath, equipmentPath, drawingPath, projectPath, projectSections, projectResources, resourcePath, safeReturnPath, workspacePaths} from '../apps/web/src/workspace-routes.ts';
+import {inventoryPath, attachmentPath, electricalPath, parseElectricalPath, equipmentPath, drawingPath, projectPath, projectSections, projectResources, resourcePath, safeReturnPath, workspacePaths} from '../apps/web/src/workspace-routes.ts';
 import {projectGroups} from '../apps/web/src/project-workspace-model.ts';
 
 const project='f74fecef-7476-41d3-8346-b51451c83441';
@@ -70,4 +70,12 @@ test('attachment bookmarks restore only recognized owners and file IDs',()=>{
   assert.equal(safeReturnPath(path),path);
   for(const bad of [path.replace(project,'invalid'),path.replace(task,'no-file'),path+'?owner=other'])assert.equal(safeReturnPath(bad),null);
  }
+});
+
+test('material and procurement or project request bookmarks preserve their scope',()=>{
+ for(const path of [inventoryPath('materials',task),inventoryPath('material-requests',task),inventoryPath('material-requests',task,project)]){
+  assert.equal(safeReturnPath(path),path);
+  for(const bad of [path.replace(task,'invalid'),path+'?project=other'])assert.equal(safeReturnPath(bad),null);
+ }
+ assert.equal(safeReturnPath('/projects/'+project+'/materials/'+task),null);
 });

@@ -21,6 +21,55 @@ export function geometryError(l:Layout,before?:Layout):string|null {const st=new
 export function expandedIds(l:Layout,ids:string[],lockedDrag=false):Set<string>{const out=new Set(ids);if(lockedDrag)for(const p of l.panels)if(out.has(p.id)&&l.structures.some(s=>s.id===p.structureId&&s.panelsLocked))out.add(p.structureId);for(const p of l.panels)if(out.has(p.structureId))out.add(p.id);return out;}
 export function fitStructure(l:Layout,id:string,expandOnly=false):Layout {const s=l.structures.find(v=>v.id===id);if(!s)return l;const ps=l.panels.filter(p=>p.structureId===id);if(!ps.length)return l;const pts=ps.flatMap(p=>corners(p).map(q=>local(q,s)));const padding=12;let x=Math.min(...pts.map(p=>p.x))-padding,y=Math.min(...pts.map(p=>p.y))-28,r=Math.max(...pts.map(p=>p.x))+padding,b=Math.max(...pts.map(p=>p.y))+padding;if(expandOnly){x=Math.min(x,s.x);y=Math.min(y,s.y);r=Math.max(r,s.x+s.w);b=Math.max(b,s.y+s.h);}const c=world({x:(x+r)/2,y:(y+b)/2},s);const w=r-x,h=b-y;return {...l,structures:l.structures.map(v=>v.id===id?{...v,x:c.x-w/2,y:c.y-h/2,w,h}:v)};}
 export function fitAffected(l:Layout,ids:Set<string>):Layout {let next=l;for(const s of l.structures)if(!ids.has(s.id)&&l.panels.some(p=>p.structureId===s.id&&ids.has(p.id)))next=fitStructure(next,s.id,true);return next;}
+// Spread existing grid rows or columns only when their new panel footprints need clearance.
+function spacedPanelCenters(panels:Panel[],structure:Structure,axis:'x'|'y'){
+ const sorted=panels.map(panel=>{
+  const position=local(center(panel),structure)[axis];
+  const bounds=shapeBounds({...panel,rotation:panel.rotation-structure.rotation});
+  const width=axis==='x'?bounds.right-bounds.left:bounds.bottom-bounds.top;
+  return {id:panel.id,position,half:width/2};
+ }).sort((a,b)=>a.position-b.position);
+ const bands:{position:number;half:number;ids:string[];offset:number}[]=[];
+ for(const item of sorted){
+  const band=bands.at(-1);
+  if(band&&Math.abs(band.position-item.position)<epsilon){band.ids.push(item.id);band.half=Math.max(band.half,item.half);}
+  else bands.push({position:item.position,half:item.half,ids:[item.id],offset:0});
+ }
+ for(let i=1;i<bands.length;i++){
+  const previous=bands[i-1],band=bands[i];
+  band.offset=Math.max(0,previous.position+previous.offset+previous.half+gapOf(structure)+band.half-band.position);
+ }
+ const shift=(bands.at(-1)?.offset??0)/2;
+ const positions=new Map<string,number>();
+ for(const band of bands)for(const id of band.ids)positions.set(id,band.position+band.offset-shift);
+ return positions;
+}
+export function turnPanelOrientation(layout:Layout,selection:string[]):Layout{
+ const ids=expandedIds(layout,selection);
+ const changed=layout.panels.filter(p=>ids.has(p.id));
+ if(!changed.length)return layout;
+ let next={...layout,panels:layout.panels.map(p=>ids.has(p.id)?{...p,rotation:angle(p.rotation+90)}:p)};
+ for(const structureId of new Set(changed.map(p=>p.structureId))){
+  const structure=layout.structures.find(s=>s.id===structureId)!;
+  const panels=next.panels.filter(p=>p.structureId===structureId);
+  // Check panel spacing independently of the frame, which can grow to fit.
+  const localLayout=fitStructure({...next,structures:[structure],panels},structureId,true);
+  if(geometryError(localLayout,layout)){
+   const xs=spacedPanelCenters(panels,structure,'x'),ys=spacedPanelCenters(panels,structure,'y');
+   next={...next,panels:next.panels.map(p=>{
+    if(p.structureId!==structureId)return p;
+    const c=world({x:xs.get(p.id)!,y:ys.get(p.id)!},structure);
+    return {...p,x:c.x-p.w/2,y:c.y-p.h/2};
+   })};
+  }
+  const outside=next.panels.some(p=>p.structureId===structureId&&corners(p).some(c=>{
+   const q=local(c,structure);
+   return q.x<structure.x-epsilon||q.y<structure.y-epsilon||q.x>structure.x+structure.w+epsilon||q.y>structure.y+structure.h+epsilon;
+  }));
+  if(outside)next=fitStructure(next,structureId,true);
+ }
+ return next;
+}
 export function rotateSelection(l:Layout,selection:string[],delta:number):Layout {const ids=expandedIds(l,selection),all=[...l.structures,...l.panels,...l.inverters,...(l.combiners??[])].filter(s=>ids.has(s.id));if(!all.length)return l;const pts=all.flatMap(corners);const pivot=all.length===1?center(all[0]):{x:(Math.min(...pts.map(p=>p.x))+Math.max(...pts.map(p=>p.x)))/2,y:(Math.min(...pts.map(p=>p.y))+Math.max(...pts.map(p=>p.y)))/2};const transform=<T extends Shape>(s:T):T=>{if(!ids.has(s.id))return s;const c=rotate(center(s),pivot,delta);return {...s,x:c.x-s.w/2,y:c.y-s.h/2,rotation:angle(s.rotation+delta)};};return fitAffected({...l,structures:l.structures.map(transform),panels:l.panels.map(transform),inverters:l.inverters.map(transform),...(l.combiners?{combiners:l.combiners.map(transform)}:{})},ids);}
 // Place panels in the structure's local axes. Each cell accommodates the largest rotated footprint.
 export function arrange(l:Layout,id:string,ids:string[],columns:number,delta=0,requestedGap?:number,append=false,at?:Point):Layout {const s=l.structures.find(v=>v.id===id);if(!s||!Number.isInteger(columns)||columns<1||columns>100)throw Error('Select a structure and 1–100 columns');const g=requestedGap??gapOf(s);if(!Number.isFinite(g)||g<1||g>1000)throw Error('Panel gap must be 1–1000 canvas units');const requested=new Set(ids);const selected=l.panels.filter(p=>p.structureId===id&&requested.has(p.id));if(!selected.length)return l;const rest=l.panels.filter(p=>p.structureId===id&&!requested.has(p.id));const rel=selected.map(p=>({...p,rotation:angle(p.rotation+delta)}));const footprint=rel.map(p=>{const q=corners({...p,x:0,y:0,rotation:p.rotation-s.rotation});return {w:Math.max(...q.map(p=>p.x))-Math.min(...q.map(p=>p.x)),h:Math.max(...q.map(p=>p.y))-Math.min(...q.map(p=>p.y))};});const cw=Math.max(...footprint.map(p=>p.w)),ch=Math.max(...footprint.map(p=>p.h));const restPts=rest.flatMap(p=>corners(p).map(q=>local(q,s)));const start=at?local(at,s):{x:s.x+12,y:append&&restPts.length?Math.max(...restPts.map(p=>p.y))+g:s.y+28};const positions=new Map(rel.map((p,i)=>{const c=world({x:start.x+(i%columns)*(cw+g)+cw/2,y:start.y+Math.floor(i/columns)*(ch+g)+ch/2},s);return [p.id,{...p,x:c.x-p.w/2,y:c.y-p.h/2}];}));const next={...l,structures:l.structures.map(v=>v.id===id?{...v,panelGap:g}:v),panels:l.panels.map(p=>positions.get(p.id)??p)};return fitStructure(next,id,true);}
