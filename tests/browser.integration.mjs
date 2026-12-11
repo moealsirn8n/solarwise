@@ -179,6 +179,31 @@ try{
   await inspectionPage.reload();
   await inspectionPage.getByText('Bookmark inspection notes',{exact:true}).waitFor();
   await inspectionPage.close();
+  step='Issue, approval and handover bookmarks';
+  const closeoutPage=await cold.newPage();
+  for(const [section,endpoint,body] of [
+   ['issues','issues',{title:'Bookmark issue',description:'Inspection follow-up',severity:'HIGH'}],
+   ['approvals','approvals',{title:'Bookmark approval',authority:'Test utility',kind:'GRID'}],
+   ['handover','handovers',{reference:'Bookmark handover',clientName:'Fixture client',handoverDate:'2026-12-11'}],
+  ]){
+   const response=await cold.request.post(base+'/api/v1'+projectPath+'/'+endpoint,{
+    headers:{Origin:base,'X-CSRF-Token':csrf,'Idempotency-Key':randomUUID()},data:body,
+   });
+   assert.equal(response.status(),201,await response.text());
+   const {data}=await response.json();
+   const id=data.record?.id??data.id;
+   const path=projectPath+'/'+section+'/'+id;
+   const heading=body.title??body.reference+' · v'+data.record.versionNo;
+   await closeoutPage.goto(base+projectPath+'/'+section);
+   await closeoutPage.locator('a[href="'+path+'"]').click();
+   await closeoutPage.getByRole('heading',{name:heading,exact:true}).waitFor();
+   await closeoutPage.reload();
+   await closeoutPage.getByRole('heading',{name:heading,exact:true}).waitFor();
+   assert.equal(closeoutPage.url(),base+path);
+   await closeoutPage.goto(base+'/projects/'+secondId+'/'+section+'/'+id);
+   await closeoutPage.getByText('Record unavailable in this project.',{exact:true}).waitFor();
+  }
+  await closeoutPage.close();
   for(const path of [documentBookmark,diagramBookmark,observationBookmark,equipmentBookmark,mpptBookmark,attachmentBookmark,requestBookmark,inspectionBookmark]){
    const anonymous=await browser.newContext();
    try{

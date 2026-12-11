@@ -29,6 +29,9 @@ export function equipmentPath(id:string){
  return '/equipment/'+id;
 }
 export const surveyResources={
+ issues:{label:'Issue',section:'Issues',permission:'issue.read',api:'issues'},
+ approvals:{label:'Approval',section:'Approvals',permission:'approval.read',api:'approvals'},
+ handover:{label:'Handover record',section:'Handover',permission:'handover.read',api:'handovers'},
  inspections:{label:'Inspection',section:'Inspections',permission:'inspection.read',api:'inspections'},
  commissioning:{label:'Commissioning record',section:'Testing',permission:'test.read',api:'commissioning/records'},
  'commissioning-packages':{label:'Test package',section:'Testing',permission:'test.read',api:'commissioning/packages'},
