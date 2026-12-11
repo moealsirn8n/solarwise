@@ -157,7 +157,29 @@ try{
   await checkPanelOrientation(cold,base,mpptBookmark.split('/mppts/')[0]);
   step='Material and request bookmarks';
   const requestBookmark=await checkMaterialBookmarks(cold,base,href.slice(0,-'/overview'.length),secondId,csrf);
-  for(const path of [documentBookmark,diagramBookmark,observationBookmark,equipmentBookmark,mpptBookmark,attachmentBookmark,requestBookmark]){
+  step='Inspection bookmarks and workspace link styles';
+  const projectPath=href.slice(0,-'/overview'.length);
+  const siteList=await cold.request.get(base+'/api/v1'+projectPath+'/sites');
+  const survey=await cold.request.post(base+'/api/v1'+projectPath+'/inspections',{
+   headers:{Origin:base,'X-CSRF-Token':csrf,'Idempotency-Key':randomUUID()},
+   data:{siteId:(await siteList.json()).data[0].id,inspectionType:'ROOF',details:{roofType:'Flat',condition:'Recorded',accessSafety:'Reviewed'},notes:'Bookmark inspection notes'}
+  });
+  assert.equal(survey.status(),201,await survey.text());
+  const inspectionBookmark=projectPath+'/inspections/'+(await survey.json()).data.inspection.id;
+  const inspectionPage=await cold.newPage();
+  await inspectionPage.goto(base+projectPath+'/inspections');
+  const inspectionLink=inspectionPage.locator('a[href="'+inspectionBookmark+'"]');
+  await inspectionLink.waitFor();
+  const navLink=inspectionPage.locator('aside a').first();
+  for(const link of [navLink,inspectionLink]){
+   await link.hover();
+   assert.equal(await link.evaluate(el=>getComputedStyle(el).textDecorationLine),'none');
+  }
+  await inspectionLink.click();
+  await inspectionPage.reload();
+  await inspectionPage.getByText('Bookmark inspection notes',{exact:true}).waitFor();
+  await inspectionPage.close();
+  for(const path of [documentBookmark,diagramBookmark,observationBookmark,equipmentBookmark,mpptBookmark,attachmentBookmark,requestBookmark,inspectionBookmark]){
    const anonymous=await browser.newContext();
    try{
     const bookmark=await anonymous.newPage();
@@ -169,6 +191,7 @@ try{
     await bookmark.getByLabel('Password',{exact:true}).fill('Sw!123');
     await bookmark.getByRole('button',{name:'Sign in',exact:true}).click();
     if(path===documentBookmark)await bookmark.getByRole('heading',{name:'Roof drawing',exact:true}).waitFor();
+    else if(path===inspectionBookmark)await bookmark.getByText('Bookmark inspection notes',{exact:true}).waitFor();
     else if(path===attachmentBookmark)await bookmark.getByRole('heading',{name:'Datasheet.pdf',exact:true}).waitFor();
     else if(path===requestBookmark)await bookmark.getByRole('heading',{name:'Material request · Bookmark rail',exact:true}).waitFor();
     else if(path===mpptBookmark)await bookmark.getByRole('heading',{name:'East inverter · MPPT 1',exact:true}).waitFor();

@@ -14,7 +14,17 @@ let k=ok(await call('a',pk,'POST',{reference:'Commission tests'}),201);assert.eq
 assert.equal((await call('a',kp+'/submit','POST',{},k.package.rowVersion)).status,409);
 const num=k.requirements.find(r=>r.valueKind==='NUMERIC'&&r.required);assert.equal((await call('a',kp+'/requirements/'+num.id+'/attempts','POST',{result:'PASS',numericValue:1,testedAt:new Date().toISOString()},k.package.rowVersion)).status,400);
 const payload=r=>({result:'PASS',testedAt:new Date().toISOString(),criteria:'Synthetic test fixture criterion, not a real limit',...(r.valueKind==='NUMERIC'?{numericValue:1,instrument:'Fixture meter'}:r.valueKind==='BOOLEAN'?{booleanValue:true}:{textValue:'Fixture check'})});
+k=ok(await call('a',kp+'/requirements/'+num.id+'/attempts','POST',{...payload(num),result:'FAIL',numericValue:0,remarks:'Original reading'},k.package.rowVersion),201);
+const original=k.requirements.find(r=>r.id===num.id).latestRecordId;
 for(const r of k.requirements.filter(r=>r.required)){k=ok(await call('a',kp+'/requirements/'+r.id+'/attempts','POST',payload(r),k.package.rowVersion),201);}
+const attemptPath=path+'/commissioning/records/'+original;
+const historical=ok(await call('a',attemptPath));
+assert.equal(historical.attemptNo,1);
+assert.equal(historical.result,'FAIL');
+assert.equal(historical.remarks,'Original reading');
+assert.equal(historical.packageId,k.package.id);
+assert.equal(historical.testedByName,'a');
+assert.equal((await call('b',attemptPath)).status,404);
 k=ok(await call('a',kp+'/submit','POST',{},k.package.rowVersion),201);k=ok(await call('a',kp+'/approve','POST',{},k.package.rowVersion),201);assert.equal(k.package.status,'APPROVED');assert.equal((await call('a',kp+'/requirements/'+num.id+'/attempts','POST',payload(num),k.package.rowVersion)).status,400);
 let issue=ok(await call('a',path+'/issues','POST',{title:'Test snag',description:'Fixture',severity:'CRITICAL'}),201);assert.equal((await call('a',path+'/issues/'+issue.id+'/accept','POST',{reason:'Fixture'},issue.rowVersion)).status,409);issue=ok(await call('a',path+'/issues/'+issue.id+'/resolve','POST',{reason:'Corrected'},issue.rowVersion),201);assert.equal(issue.status,'RESOLVED');
 let ap=ok(await call('a',path+'/approvals','POST',{title:'Authority applicability',kind:'GRID',required:true}),201);ap=ok(await call('a',path+'/approvals/'+ap.id+'/not-applicable','POST',{reason:'Synthetic fixture only'},ap.rowVersion),201);assert.equal(ap.status,'NOT_APPLICABLE');

@@ -28,7 +28,16 @@ export function equipmentPath(id:string){
  if(!validId(id))throw Error('Invalid catalog item');
  return '/equipment/'+id;
 }
+export const surveyResources={
+ inspections:{label:'Inspection',section:'Inspections',permission:'inspection.read',api:'inspections'},
+ commissioning:{label:'Commissioning record',section:'Testing',permission:'test.read',api:'commissioning/records'},
+ 'commissioning-packages':{label:'Test package',section:'Testing',permission:'test.read',api:'commissioning/packages'},
+ 'commissioning-assets':{label:'Commissioning asset',section:'Testing',permission:'test.read',api:'commissioning-assets'},
+} as const;
+export type SurveyResource=keyof typeof surveyResources;
+export const isSurveyResource=(kind:ProjectResource|undefined):kind is SurveyResource=>!!kind&&Object.hasOwn(surveyResources,kind);
 export const projectResources={
+ ...surveyResources,
  activities:{label:'Daily activity',section:'Daily Activities',permission:'report.read',api:'activities'},
  observations:{label:'Installation observation',section:'Visual Designer',permission:'engineering.read',api:'observations'},
  tasks:{label:'Workflow task',section:'Workflow',permission:'project.read',api:'tasks'},
